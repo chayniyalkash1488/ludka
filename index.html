@@ -73,7 +73,8 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 #opener #reel{position:absolute;left:0;right:0;top:80px;margin:0;border:0;z-index:2;animation:rise .45s cubic-bezier(.2,1.4,.4,1);-webkit-mask-image:linear-gradient(90deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(90deg,transparent,#000 28%,#000 72%,transparent)}
 @keyframes rise{from{opacity:0;transform:translateY(40px) scale(.9)}}
 .c3{background-size:cover;background-position:center;border-radius:10px}
-#opener #reel{top:170px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}#opener #reel .c img{height:58px}#opener #reel .c{font-size:10px}
+#opener #reel{top:80px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
+.c{background:linear-gradient(0deg,color-mix(in srgb,var(--r,transparent) 45%,transparent) 0%,color-mix(in srgb,var(--r,transparent) 36%,transparent) 18%,color-mix(in srgb,var(--r,transparent) 26%,transparent) 36%,color-mix(in srgb,var(--r,transparent) 16%,transparent) 54%,color-mix(in srgb,var(--r,transparent) 8%,transparent) 70%,color-mix(in srgb,var(--r,transparent) 3%,transparent) 85%,transparent 100%),var(--card)}
 </style></head><body>
 <header><button id="back" onclick="go('cases')" hidden>‹</button><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -156,7 +157,7 @@ const S=r=>new THREE.SphereGeometry(r,24,16),N=(r,a)=>new THREE.ConeGeometry(r,a
 const put=(geo,m,x=0,y=0,z=0,rz=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);host.add(o);return o},B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),C=(a,b,c,d=32)=>new THREE.CylinderGeometry(a,b,c,d),T=(r,t)=>new THREE.TorusGeometry(r,t,12,32),H=Math.PI/2;
 const slab=(w,t,d,r=0.16)=>{const s=new THREE.Shape(),x=w/2-.05,z=d/2-.05;s.moveTo(-x+r,-z);s.lineTo(x-r,-z);s.quadraticCurveTo(x,-z,x,-z+r);s.lineTo(x,z-r);s.quadraticCurveTo(x,z,x-r,z);s.lineTo(-x+r,z);s.quadraticCurveTo(-x,z,-x,z-r);s.lineTo(-x,-z+r);s.quadraticCurveTo(-x,-z,-x+r,-z);
 const e=new THREE.ExtrudeGeometry(s,{depth:t-.1,bevelSize:.05,bevelThickness:.05,bevelSegments:3});e.rotateX(-H);e.translate(0,-(t-.1)/2,0);return e};
-put(slab(3,.14,1.8),paint,0,-.86);for(const z of[-.86,.86])put(B(2.96,1.1,.1),paint,0,-.32,z);for(const x of[-1.45,1.45])put(B(.1,1.1,1.72),paint,x,-.32);const inner=new THREE.MeshBasicMaterial({color:tier(price)});put(new THREE.PlaneGeometry(2.8,1.62),inner,0,-.76,0,0,-H);const beam=new THREE.MeshBasicMaterial({color:tier(price),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});const ray=put(new THREE.CylinderGeometry(1.7,1.05,2.4,32,1,true),beam,0,.55);ray.scale.z=.6;put(slab(3.1,.14,1.9),deep,0,-.9);for(const z of[-.89,.89])put(B(3.08,.12,.12),dark,0,.24,z);for(const x of[-1.49,1.49])put(B(.12,.12,1.68),dark,x,.24);
+put(slab(3,.14,1.8),paint,0,-.86);for(const z of[-.86,.86])put(B(2.96,1.1,.1),paint,0,-.32,z);for(const x of[-1.45,1.45])put(B(.1,1.1,1.72),paint,x,-.32);const inner=new THREE.MeshBasicMaterial({color:tier(price)});put(new THREE.PlaneGeometry(2.8,1.62),inner,0,-.76,0,0,-H);const beam=new THREE.MeshBasicMaterial({color:tier(price),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});put(slab(3.1,.14,1.9),deep,0,-.9);for(const z of[-.89,.89])put(B(3.08,.12,.12),dark,0,.24,z);for(const x of[-1.49,1.49])put(B(.12,.12,1.68),dark,x,.24);
 for(const x of[-1.25,-.85,.85,1.25]){put(slab(.16,.95,.1,.03),deep,x,-.37,.92);put(slab(.16,.95,.1,.03),deep,x,-.37,-.92)}
 for(const x of[-1.53,1.53]){put(B(.06,.5,.9),dark,x,-.25);const hd=put(T(.28,.05),metal,x*1.03,-.25);hd.rotation.y=H}
 const panel=(w,hh,top)=>{const cv=document.createElement("canvas");cv.width=w;cv.height=hh;const x=cv.getContext("2d"),gr=x.createLinearGradient(0,0,w,hh);gr.addColorStop(0,`hsl(${hue},${sat}%,42%)`);gr.addColorStop(.5,`hsl(${hue},${sat}%,18%)`);gr.addColorStop(1,`hsl(${(hue+25)%360},${sat}%,34%)`);x.fillStyle=gr;x.fillRect(0,0,w,hh);
@@ -227,7 +228,7 @@ if(rise)y+=back3(rise)*.6;b.g.position.y=y+(t?0:Math.sin(now/800)*.015);b.g.scal
 b.g.rotation.y=-.4*(1-rise)+(t?0:Math.sin(now/1500)*.08);b.g.rotation.z=Math.sin(t*90)*.07*Math.sin(part(.4,.55)*Math.PI);
 const un=part(.46,.56);b.bow.position.set(-un*.05,.04+un*.13,0);b.bow.rotation.y=un*1.5;if(t>.5&&!me.click){me.click=1;play("tap")}if(t>.62){const d=part(.62,.86);b.lock.position.set(d*.7,.05-d*d*2.4,1.08+d*.5);b.lock.rotation.set(d*3,0,d*4);b.lock.visible=d<1}
 if(open&&!me.sound){me.sound=1;play("open")}
-b.lid.rotation.x=open?-1.75*back3(open):0;glow.intensity=open*2.4;b.beam.opacity=open*.22;cam.position.y=2.3+open*1.7;cam.lookAt(0,.25,0);shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
+b.lid.rotation.x=open?-1.75*back3(open):0;glow.intensity=open*2.4;shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
 if(t>=1&&me.done){const f=me.done;me.done=null;setTimeout(f,600)}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
 function spin(){const l=list(cur),total=cost(l)*many;if(busy)return;if(s.money<total)return play("lose");
 rush=false;$("#reel").hidden=true;if(!window.THREE){$("#reel").hidden=false;return reels()}
