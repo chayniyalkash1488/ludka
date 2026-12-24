@@ -116,4 +116,67 @@ const names=new Set();for(const d of data){if(!d.image||names.has(d.name))contin
 draw()}
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
 load();
-</script></body></html>
+</script><style>
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px}
+nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button:not(.on){opacity:.55}nav .on{color:var(--a)}
+#money{background:#ffffff1c;border-radius:20px;padding:4px 14px;font-size:18px}#money:after{content:" +";color:var(--a)}
+.in{animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.box{height:110px;position:relative;margin-bottom:8px}
+.box:before,.box:after{content:"";position:absolute;left:8%;right:8%;border-radius:14px;background:linear-gradient(160deg,hsl(var(--h) 80% 62%),hsl(var(--h) 70% 22%));box-shadow:0 8px 20px #0007}
+.box:before{top:12px;height:30px}.box:after{top:46px;bottom:0}
+.box img{position:absolute;z-index:1;left:0;top:28px;width:100%;height:76px;object-fit:contain;filter:drop-shadow(0 6px 6px #000a)}
+.over{position:fixed;inset:0;z-index:20;background:#000b;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;padding:24px;text-align:center;animation:in .3s;overflow:hidden}
+.over>img{width:90%;animation:pop .8s cubic-bezier(.2,1.6,.4,1);filter:drop-shadow(0 0 40px var(--r))}
+@keyframes pop{from{transform:scale(.2) rotate(-18deg);opacity:0}}
+.over i{position:absolute;left:50%;top:45%;width:8px;height:8px;border-radius:4px;background:var(--r);animation:fly 1.2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
+#toast{position:fixed;top:60px;left:20px;right:20px;z-index:30;padding:14px;text-align:center}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:8px}.slots>div{min-height:128px}
+.slots .g{height:100%}
+.wheel{width:180px;height:180px;box-shadow:0 0 40px #0008}.wheel b{position:absolute;inset:18px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:28px}
+.wheel i:after{left:82px}
+input[type=range]{width:100%;accent-color:var(--a)}
+.full{width:100%;background:var(--a);color:#000}
+</style>
+<script>
+const icons={cases:"M3 9h18v11H3zM5 4h14l2 5H3zM10 9v4h4V9",inv:"M5 8h14v13H5zM9 8V5a3 3 0 016 0v3M9 14h6",col:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",con:"M6 3h9l4 4v14H6zM9 13l2 2 4-4",up:"M12 20V5M6 11l6-6 6 6M5 21h14",set:"M4 7h16M4 17h16M9 4v6M15 14v6"};
+let last,mine=null,aimed=null,extra=0,list="mine",mult=1.2;
+function audio(){if(!ac||ac.state=="closed")ac=new AudioContext();if(ac.state!="running")ac.resume()}
+document.addEventListener("pointerdown",audio);
+function tone(f,at,len,type,vol){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.008);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+len+0.02);o.onended=()=>g.disconnect()}
+function hit(f,at,len){const t=ac.currentTime+at,b=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,4);const n=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();n.buffer=b;q.type="bandpass";q.frequency.value=f;q.Q.value=6;g.gain.value=0.5;n.connect(q);q.connect(g);g.connect(ac.destination);n.start(t)}
+function play(kind){if(s.snd=="off")return;audio();const p=s.snd;
+const n=(f,at,len)=>{if(p=="retro")tone(f,at,len*0.6,"square",0.025);else if(p=="deep"){hit(f,at,0.06);tone(f/2,at,len,"triangle",0.09)}else if(p=="glass"){tone(f*2,at,len*2,"sine",0.04);tone(f*5.4,at,len,"sine",0.012)}else{tone(f,at,len,"sine",0.08);tone(f*2,at,len/2,"sine",0.02)}};
+if(kind=="tick")hit(p=="deep"?900:p=="glass"?5000:2400,0,0.03);
+else if(kind=="win")[523,659,784,1047].forEach((f,i)=>n(f,i*0.09,0.5));
+else if(kind=="coin")for(let i=0;i<5;i++){tone(1970+Math.random()*300,i*0.07,0.15,"triangle",0.05);tone(2960,i*0.07+0.02,0.1,"sine",0.03)}
+else if(kind=="lose")[330,262,196].forEach((f,i)=>n(f,i*0.13,0.35));
+else n(660,0,0.12)}
+sound=f=>{play(f==420?"tick":f==990?"win":f==880||f==600?"coin":f==200?"lose":"tap");if(f==990&&last)reveal(last)};
+const oldGive=give;give=k=>{last=k;oldGive(k)};
+function reveal(k){const d=document.createElement("div");d.className="over";d.style.setProperty("--r",colors[k.t]);d.innerHTML=Array.from({length:40},()=>`<i style="--x:${Math.random()*440-220}px;--y:${Math.random()*600-300}px"></i>`).join("")+`<img src="${k.img}"><h2>${k.name}</h2><div>${fmt(price(k))}</div><button>Забрать</button>`;d.onclick=()=>d.remove();document.body.append(d)}
+window.alert=text=>{const d=document.createElement("div");d.id="toast";d.className="g";d.textContent=text;document.body.append(d);setTimeout(()=>d.remove(),2200)};
+function wallet(){if(busy)return;play("tap");const d=document.createElement("div");d.className="over";d.innerHTML=`<h2>Кошелёк</h2><button onclick="daily()">Бонус дня $50</button><button onclick="rescue()">Помощь при банкротстве $20</button><button onclick="coin()">Монетка +$0.10</button><button onclick="this.parentNode.remove()">Закрыть</button>`;document.body.append(d)}
+$("#money").onclick=wallet;
+const oldDraw=draw;draw=()=>{oldDraw();
+document.querySelectorAll("#nav button").forEach((b,i)=>b.insertAdjacentHTML("afterbegin",`<svg viewBox="0 0 24 24"><path d="${Object.values(icons)[i]}"/></svg>`));
+if(tab=="cases"){$("#m .row").remove();document.querySelectorAll("#m .grid .c").forEach((c,i)=>{c.querySelector("img").outerHTML=`<div class="box" style="--h:${(i*47+200)%360}"><img src="${c.querySelector("img").src}"></div>`})}
+if(tab=="set"){const q=$("#m").querySelectorAll("select")[1];q.add(new Option("Стекло","glass"));q.value=s.snd}
+if(tab=="up")upView()};
+const oldGo=go;go=t=>{if(busy)return;mine=aimed=null;extra=0;list="mine";oldGo(t);const m=$("#m");m.classList.remove("in");m.offsetWidth;m.classList.add("in");scrollTo(0,0)};
+const chance=()=>mine!=null&&aimed?Math.min(0.9,0.95*(price(find(s.inv[mine]))+extra)/price(aimed)):0;
+function upView(){const k=mine!=null&&find(s.inv[mine]),d=chance()*100;
+const items=list=="mine"?s.inv.map((n,i)=>find(n)?card(find(n),i==mine?"sel":"",`own(${i})`):"").join(""):k?skins.filter(x=>price(x)>=price(k)*mult).sort((a,b)=>price(a)-price(b)).slice(0,30).map(x=>card(x,x==aimed?"sel":"",`want(${skins.indexOf(x)})`)).join(""):"";
+$("#m").innerHTML=`<div class="slots"><div>${k?card(k):'<div class="g c">Твой скин</div>'}</div><div>${aimed?card(aimed):'<div class="g c">Цель</div>'}</div></div><div class="wheel" id="w"><i id="pin"></i><b id="pc"></b></div><div id="al"></div><input type="range" min="0" max="${Math.floor(s.money*10)/10}" step="0.1" value="${extra}" oninput="extra=+this.value;upMeter()"><button class="full" id="ub" onclick="upRun()">Апгрейд</button><div class="row">${[["mine","Мои скины"],["all","Цели"]].map(x=>`<button onclick="list='${x[0]}';draw()">${x[1]}</button>`).join("")}${[2,5,10].map(x=>`<button onclick="mult=${x};list='all';draw()">x${x}</button>`).join("")}</div><div class="grid">${items||"Сначала открой кейс и выбери свой скин"}</div>`;upMeter()}
+function upMeter(){const d=chance()*100;$("#w").style.background=`conic-gradient(var(--a) ${d}%,#ffffff20 0)`;$("#pc").textContent=d.toFixed(1)+"%";$("#al").textContent="Добавить из баланса: "+fmt(extra);$("#ub").disabled=!d}
+function own(i){if(busy)return;mine=i;aimed=null;list="all";play("tap");draw()}
+function want(i){if(busy)return;aimed=skins[i];play("tap");draw();scrollTo({top:0,behavior:"smooth"})}
+function upRun(){const p=chance();if(busy||!p||extra>s.money)return;busy=true;scrollTo(0,0);
+const k=find(s.inv[mine]),t=aimed,r=Math.random(),win=r<p,back=(price(k)+extra)*0.05;
+s.money-=extra;s.inv.splice(mine,1);if(win)give(t);else s.money+=back;save();$("#ub").disabled=true;
+$("#pin").offsetWidth;$("#pin").style.transform=`rotate(${1440+r*360}deg)`;
+let wait=60;const tick=()=>{if(wait>420)return;play("tick");wait*=1.12;setTimeout(tick,wait)};tick();
+setTimeout(()=>{busy=false;mine=aimed=null;extra=0;list="mine";draw();if(win)sound(990);else{play("lose");setTimeout(()=>play("coin"),500);alert("Скин сгорел. Утешительные "+fmt(back))}},4300)}
+</script>
+</body></html>
