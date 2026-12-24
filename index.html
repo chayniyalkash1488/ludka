@@ -220,8 +220,10 @@ const sc=document.createElement("canvas");sc.width=sc.height=64;const sx=sc.getC
 const shade=new THREE.Mesh(new THREE.PlaneGeometry(4.8,3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));shade.rotation.x=-Math.PI/2;shade.position.y=-.97;scene.add(shade);
 const glow=new THREE.PointLight(new THREE.Color(b.color),0,7);glow.position.set(0,-.65,.1);scene.add(glow);
 const cam=new THREE.PerspectiveCamera(34,box.clientWidth/box.clientHeight,.1,50);cam.position.set(0,2.3,8);cam.lookAt(0,.25,0);
-const halo=document.createElement("canvas");halo.width=halo.height=128;const hx=halo.getContext("2d"),hg=hx.createRadialGradient(64,128,2,64,128,128);hg.addColorStop(0,"#ffffff");hg.addColorStop(.3,b.color);hg.addColorStop(.62,b.color+"66");hg.addColorStop(1,b.color+"00");hx.fillStyle=hg;hx.save();hx.translate(64,128);hx.scale(.5,1);hx.translate(-64,-128);hx.fillRect(-64,0,256,128);hx.restore();
-const rising=new THREE.PlaneGeometry(2.8,2.4);rising.translate(0,1.2,0);const shine=new THREE.Mesh(rising,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(halo),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));shine.position.set(0,-.76,.1);b.g.add(shine);
+const halo=document.createElement("canvas");halo.width=halo.height=128;const hx=halo.getContext("2d"),px=hx.createImageData(128,128),tint=new THREE.Color(b.color);
+for(let y=0;y<128;y++)for(let x=0;x<128;x++){const u=(x-63.5)/63.5,v=(127-y)/127,width=.6+v*.3,f=Math.exp(-((u/width)**2)*2.2)*Math.exp(-v*v*2.4)*(1-v*v)*(1-u*u),k=(y*128+x)*4,white=f**3*.5;
+px.data.set([(tint.r+(1-tint.r)*white)*255,(tint.g+(1-tint.g)*white)*255,(tint.b+(1-tint.b)*white)*255,f*255+Math.random()*2-1],k)}hx.putImageData(px,0,0);
+const rising=new THREE.PlaneGeometry(2.8,2.4);rising.translate(0,1.2,0);const shine=new THREE.Mesh(rising,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(halo),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));shine.position.set(0,-.2,.15);b.g.add(shine);
 const sp=Array.from({length:36},()=>[Math.random()*4-2,Math.random()*3-.5,Math.random()*2]),sparkGeo=new THREE.BufferGeometry();sparkGeo.setAttribute("position",new THREE.Float32BufferAttribute(sp.flat(),3));const sparks=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd27a,size:.07,transparent:true}));sparks.visible=false;b.g.add(sparks);
 const me=act={t0:0},born=drop?performance.now():-1e6;let landed=!drop;
 const frame=now=>{if(act!=me||!live.domElement.isConnected)return;const age=(now-born)/1000;
@@ -239,7 +241,7 @@ else{b.lock.position.set(Math.sin(t*400)*.025*strain,.05,1.08);b.lock.rotation.s
 const spark=part(.52,.66);sparks.visible=spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
 b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?2.5*back3(d):0;if(d)say("latch"+i,"latch")});
 if(open&&!me.sound){me.sound=1;(rush||play("open"))}
-b.lid.rotation.x=open?-1.75*back3(open):0;glow.intensity=open*7;glow.distance=11;shine.material.opacity=open*(.85+Math.sin(now/120)*.06);shine.scale.y=.35+open*.65;shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
+b.lid.rotation.x=open?-1.75*back3(open):0;glow.distance=11;if(t>.73&&!me.lit)me.lit=now;const lk=me.lit?Math.min(1,(now-me.lit)/1500):0,soft=lk*lk*(3-2*lk);shine.material.opacity=soft*(.95+Math.sin(now/600)*.05);shine.scale.y=.6+soft*.4;glow.intensity=soft*3.5;shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
 if(t>=1&&me.done){const f=me.done;me.done=null;setTimeout(f,600)}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
 function spin(){const l=list(cur),total=cost(l)*many;if(busy)return;if(s.money<total)return play("lose");
 rush=false;$("#reel").hidden=true;if(!window.THREE){$("#reel").hidden=false;return reels()}
