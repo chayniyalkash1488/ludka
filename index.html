@@ -126,7 +126,7 @@ function chances(l){const w=meta.get(l),ev=w.reduce((a,x,i)=>a+x*l[i].p,0),v=w.m
 const cost=l=>+(chances(l).reduce((a,x,i)=>a+x*l[i].p,0)/0.93).toFixed(2);
 function roll(l){let r=Math.random();const p=chances(l);return l[p.findIndex(x=>(r-=x)<0)]||l[l.length-1]}
 function give(k){s.inv.push(k.name);if(!s.seen.includes(k.name))s.seen.push(k.name);if(k.t==5)count("gold")}
-function show(k){play("win");const d=document.createElement("div");d.className="over";d.style.setProperty("--r",colors[k.t]);d.innerHTML=Array.from({length:60},()=>`<i style="--x:${Math.random()*460-230}px;--y:${Math.random()*700-350}px;animation-delay:${Math.random()*0.25}s"></i>`).join("")+`<img src="${k.img}"><h2>${k.name}</h2><b class="num">${fmt(k.p)}</b><button>Забрать</button>`;d.onclick=()=>d.remove();document.body.append(d)}
+function show(k){play("win");const d=document.createElement("div");d.className="over";d.style.setProperty("--r",colors[k.t]);d.innerHTML=Array.from({length:60},()=>`<i style="--x:${Math.random()*460-230}px;--y:${Math.random()*700-350}px;animation-delay:${Math.random()*0.25}s"></i>`).join("")+`<img src="${k.img}"><h2>${k.name}</h2><b class="num">${fmt(k.p)}</b><button>Забрать</button>`;const born=Date.now();d.onclick=()=>{if(Date.now()-born>500)d.remove()};document.body.append(d)}
 function pay(){if(busy)return;s.money+=500;money();play("coin")}
 let shown="",listY=0;
 function morph(a,b){if(a.id=="cs")return;for(const n of [...a.attributes])if(!b.hasAttribute(n.name))a.removeAttribute(n.name);for(const n of b.attributes)if(a.getAttribute(n.name)!=n.value)a.setAttribute(n.name,n.value);if(a.tagName=="INPUT")a.value=b.getAttribute("value")||"";
@@ -218,10 +218,10 @@ const scene=new THREE.Scene(),b=build(name,cost(list(c)));scene.add(b.g);
 scene.add(new THREE.HemisphereLight(0xdde6ff,0x1a1420,.65));const sun=new THREE.DirectionalLight(0xffe6c8,.75);sun.position.set(3,5,4);scene.add(sun);const rim=new THREE.PointLight(new THREE.Color(`hsl(${b.hue},80%,55%)`),.8,14);rim.position.set(-3.5,1.5,-1.5);scene.add(rim);
 const sc=document.createElement("canvas");sc.width=sc.height=64;const sx=sc.getContext("2d"),sg=sx.createRadialGradient(32,32,4,32,32,32);sg.addColorStop(0,"#000d");sg.addColorStop(1,"#0000");sx.fillStyle=sg;sx.fillRect(0,0,64,64);
 const shade=new THREE.Mesh(new THREE.PlaneGeometry(4.8,3),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),transparent:true,depthWrite:false}));shade.rotation.x=-Math.PI/2;shade.position.y=-.97;scene.add(shade);
-const glow=new THREE.PointLight(new THREE.Color(b.color),0,7);glow.position.set(0,-.2,0);scene.add(glow);
+const glow=new THREE.PointLight(new THREE.Color(b.color),0,7);glow.position.set(0,-.65,.1);scene.add(glow);
 const cam=new THREE.PerspectiveCamera(34,box.clientWidth/box.clientHeight,.1,50);cam.position.set(0,2.3,8);cam.lookAt(0,.25,0);
-const halo=document.createElement("canvas");halo.width=halo.height=128;const hx=halo.getContext("2d"),hg=hx.createRadialGradient(64,64,2,64,64,64);hg.addColorStop(0,"#ffffff");hg.addColorStop(.25,b.color);hg.addColorStop(1,"#0000");hx.fillStyle=hg;hx.fillRect(0,0,128,128);
-const shine=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(halo),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));shine.position.set(0,.55,.3);b.g.add(shine);
+const halo=document.createElement("canvas");halo.width=halo.height=128;const hx=halo.getContext("2d"),hg=hx.createRadialGradient(64,128,2,64,128,128);hg.addColorStop(0,"#ffffff");hg.addColorStop(.3,b.color);hg.addColorStop(.62,b.color+"66");hg.addColorStop(1,b.color+"00");hx.fillStyle=hg;hx.save();hx.translate(64,128);hx.scale(.5,1);hx.translate(-64,-128);hx.fillRect(-64,0,256,128);hx.restore();
+const rising=new THREE.PlaneGeometry(2.8,2.4);rising.translate(0,1.2,0);const shine=new THREE.Mesh(rising,new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(halo),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:0}));shine.position.set(0,-.76,.1);b.g.add(shine);
 const sp=Array.from({length:36},()=>[Math.random()*4-2,Math.random()*3-.5,Math.random()*2]),sparkGeo=new THREE.BufferGeometry();sparkGeo.setAttribute("position",new THREE.Float32BufferAttribute(sp.flat(),3));const sparks=new THREE.Points(sparkGeo,new THREE.PointsMaterial({color:0xffd27a,size:.07,transparent:true}));sparks.visible=false;b.g.add(sparks);
 const me=act={t0:0},born=drop?performance.now():-1e6;let landed=!drop;
 const frame=now=>{if(act!=me||!live.domElement.isConnected)return;const age=(now-born)/1000;
@@ -239,14 +239,14 @@ else{b.lock.position.set(Math.sin(t*400)*.025*strain,.05,1.08);b.lock.rotation.s
 const spark=part(.52,.66);sparks.visible=spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
 b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?2.5*back3(d):0;if(d)say("latch"+i,"latch")});
 if(open&&!me.sound){me.sound=1;(rush||play("open"))}
-b.lid.rotation.x=open?-1.75*back3(open):0;glow.intensity=open*7;glow.distance=11;shine.material.opacity=open*(.85+Math.sin(now/120)*.06);shine.scale.set(1.6+open*2.6,.6+open*1.5,1);shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
+b.lid.rotation.x=open?-1.75*back3(open):0;glow.intensity=open*7;glow.distance=11;shine.material.opacity=open*(.85+Math.sin(now/120)*.06);shine.scale.y=.35+open*.65;shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
 if(t>=1&&me.done){const f=me.done;me.done=null;setTimeout(f,600)}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
 function spin(){const l=list(cur),total=cost(l)*many;if(busy)return;if(s.money<total)return play("lose");
 rush=false;$("#reel").hidden=true;if(!window.THREE){$("#reel").hidden=false;return reels()}
 stage(cur);busy=true;const me=act;$("#spin").disabled=true;let used=false;
 const go2=()=>{if(used)return;used=true;me.done=null;clearTimeout(timer);busy=false;$("#spin").disabled=false;$("#reel").hidden=false;reels();if(rush){$("#skip")?.click();$("#skip3")?.remove()}};
 me.t0=performance.now();me.len=fast?800:2600;me.done=go2;const timer=setTimeout(go2,me.len+1500);
-$("#stage").insertAdjacentHTML("beforeend",'<button id="skip3" style="z-index:3">Пропустить</button>');$("#skip3").onclick=e=>{rush=true;me.t0=-1e9;go2();e.target.remove()}}
+$("#skip3")?.remove();$("#stage").insertAdjacentHTML("beforeend",'<button id="skip3" style="z-index:3">Пропустить</button>');$("#skip3").onclick=()=>{rush=true;me.t0=-1e9;go2();$("#skip3")?.remove()}}
 const seeing=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||!window.THREE)return;const i=e.target.dataset.n;e.target.style.backgroundImage=`url(${backdrop(i)})`;e.target.querySelector(".box").src=render(i);seeing.unobserve(e.target)}),{rootMargin:"200px"});
 function crate(name,img){return `<div class="c3" data-n="${name}"><img class="box" alt="" ${done3[name]?`src="${done3[name]}"`:""}>${themes[name]?"":`<img class="skin" loading="lazy" src="${img}">`}</div>`}
 const extraCases=[["Легенды","Темы","Dragon|Howl|Gungnir"],["Киберпанк","Темы","Cyber|Neural|Code|Digital"],["Кровь","Темы","Blood|Crimson|Red"],["Золото","Темы","Gold|Brass|Gilded"],["Лёд","Темы","Ice|Frost|Arctic|Winter|Snow"],["Пустыня","Темы","Desert |Sand|Dune|Sahara"],["Космос","Темы","Nebula|Cosmic|Space|Orbit|Moon|Star"],["Мрамор","Темы","Marble|Doppler"],["Градиент","Темы","Fade"],["Ночь","Темы","Night|Midnight|Black"],["Яд","Темы","Toxic|Acid|Poison|Venom|Radiation"],["Камуфляж","Темы","DDPAT|Camo|Mesh"],["Урбан","Темы","Urban|Concrete|Asphalt"],["Ретро","Темы","Vintage|Retro|Old|Classic"],["Смерть","Персонажи","Death|Skull|Bone|Reaper"],["Демоны","Персонажи","Demon|Devil|Hell"],["Короли","Персонажи","King|Queen|Emperor|Empress|Prince"],["Змеи","Персонажи","Serpent|Viper|Snake|Python"],["Птицы","Персонажи","Phoenix|Eagle|Crow|Hawk|Bird"],["Хищники","Персонажи","Beast|Predator|Leopard|Lion"],["Монстры","Персонажи","Monster|Kraken|Hydra|Zombie"],["Сакура","Темы","Sakura|Blossom|Flower|Lotus"]];
@@ -265,7 +265,7 @@ document.body.append(d);
 const time=fast?900:5000,strips=d.querySelectorAll(".lane div"),mid=d.querySelector(".lane").clientWidth/2;
 d.offsetWidth;strips.forEach((e,i)=>{e.style.transition=`transform ${time+i*120}ms cubic-bezier(.1,.7,.15,1)`;e.style.transform=`translateX(${mid-28*ww-ww/2}px)`});
 let gap=70,tick,over=false;const beat=()=>{play("tick");gap*=1.09;tick=setTimeout(beat,gap)};beat();
-const finish=()=>{if(over)return;over=true;busy=false;clearTimeout(tick);clearTimeout(end);play("win");const sum=wins.reduce((a,k)=>a+k.p,0);
+const finish=()=>{if(over)return;over=true;busy=false;$("#skip3")?.remove();clearTimeout(tick);clearTimeout(end);play("win");const sum=wins.reduce((a,k)=>a+k.p,0);
 d.innerHTML=`<h2>Выпало на ${fmt(sum)}</h2><div class="scroll"><div class="grid">${[...wins].sort((a,b)=>b.p-a.p).map(k=>card(k)).join("")}</div></div><div class="row"><button id="keep">Забрать</button><button id="all">Продать всё</button></div>`;
 d.querySelector("#keep").onclick=()=>d.remove();
 d.querySelector("#all").onclick=()=>{s.inv.splice(-n);s.money+=sum;for(let i=0;i<n;i++)count("sells");money();play("coin");d.remove()}};
