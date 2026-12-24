@@ -67,6 +67,8 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .case{content-visibility:auto;contain-intrinsic-size:auto 200px}.c3{position:relative;height:150px;margin-bottom:6px}.c3 img{position:absolute;object-fit:contain}.c3 .box{inset:0;width:100%;height:100%}.c3 .skin{left:22%;bottom:0;width:56%;height:44%;filter:drop-shadow(0 5px 5px #000c)}
 .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible}.row:has(>:nth-child(4):last-child){grid-auto-flow:row;grid-template-columns:1fr 1fr}.row:has(>:nth-child(6)){grid-auto-flow:row;grid-template-columns:repeat(3,1fr)}.row button{padding-inline:4px}
 #back{margin:0 10px 0 0;padding:8px 14px;font-size:18px}header h1{flex:1}[hidden]{display:none}
+#stage{height:290px;border-radius:16px;overflow:hidden;margin-bottom:10px;position:relative}#stage canvas{width:100%;height:100%;background:none;border-radius:0}#stage button{position:absolute;right:8px;bottom:8px;font-size:11px;padding:6px 10px}
+.tiles.cats button:first-child{grid-column:span 2}
 </style></head><body>
 <header><button id="back" onclick="go('cases')" hidden>‹</button><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -80,7 +82,7 @@ const cases=[
 ["Эко","Раунды","^(Glock-18|USP-S|P250) "],["Форс","Раунды","^(Desert Eagle|Tec-9|MAC-10|MP9) "],["Фулл бай","Раунды","^(AK-47|M4A4|M4A1-S|AWP) "],["AK-47","Оружие","^AK-47 "],["AWP","Оружие","^AWP "],["Пистолеты","Оружие","^(Glock-18|USP-S|Desert Eagle|Five-SeveN) "],["ПП","Оружие","^(P90|MP7|MP9|UMP-45) "],["Ножи","Редкое","★ (Karambit|Butterfly|M9)"],["Перчатки","Редкое","Gloves \\||Wraps \\|"]];
 const tasks=[["opens",5,10,"Открой 5 кейсов"],["opens",50,100,"Открой 50 кейсов"],["ups",3,15,"Сделай 3 апгрейда"],["wins",5,60,"Выиграй 5 апгрейдов"],["cons",1,20,"Подпиши контракт"],["sells",20,30,"Продай 20 скинов"],["gold",1,80,"Выбей нож или перчатки"]];
 let s=Object.assign({money:100,inv:[],seen:[],own:[],day:"",odds:[55,25,12,5,2,1]},JSON.parse(localStorage.drop||"{}"));
-s.stat=s.stat||{};s.done=s.done||[];s.look=s.look||"graphite";s.pack=["drop","soft","off","slot","modern"].includes(s.pack)?s.pack:"bubble";
+s.stat=s.stat||{};s.done=s.done||[];s.look=s.look||"graphite";s.luck=s.luck||1;s.pack=["drop","soft","off","slot","modern"].includes(s.pack)?s.pack:"bubble";
 let skins=[],by={},tab="cases",sub="inv",pick=[],busy=false,fast=false,risky=true,target=null,extra=0,cat="Все",order=0,find="",cur,ac,signed=0;
 const $=q=>document.querySelector(q),fmt=v=>"$"+v.toFixed(2),save=()=>localStorage.drop=JSON.stringify(s),rnd=a=>a[Math.random()*a.length|0];
 const count=k=>s.stat[k]=(s.stat[k]||0)+1;
@@ -101,10 +103,16 @@ else if(k=="coin")[988,1319,1175,1568,1760].forEach((f,i)=>note(f,i*0.065,0.16,0
 else[330,262,196].forEach((f,i)=>note(f,i*0.15,0.28))}
 document.addEventListener("click",e=>{if(e.target.closest("button,.c,.case,.ped"))play("tap")});
 const card=(k,click="",sel="")=>`<div class="c ${sel}" style="--r:${colors[k.t]}" onclick="${click}"><img src="${k.img}">${k.name}<b>${fmt(k.p)}</b></div>`;
-const memo=new Map(),list=c=>memo.get(c)||memo.set(c,(c.items?c.items.map(n=>by[n]).filter(Boolean):skins.filter(k=>new RegExp(c[2]).test(k.name))).sort((a,b)=>b.p-a.p)).get(c);
-function chances(l){const t=[0,1,2,3,4,5].filter(i=>l.some(k=>k.t==i));let w=t.map(i=>s.odds[i]);if(!w.some(x=>x>0))w=w.map(()=>1);const sum=w.reduce((a,b)=>a+b);return t.map((i,n)=>[i,w[n]/sum])}
-const cost=l=>+(chances(l).reduce((e,[t,p])=>{const g=l.filter(k=>k.t==t);return e+p*g.reduce((a,k)=>a+k.p,0)/g.length},0)*1.1).toFixed(2);
-function roll(l){let r=Math.random(),t;for(const [i,p] of chances(l)){t=i;if((r-=p)<0)break}return rnd(l.filter(k=>k.t==t))}
+const memo=new Map(),meta=new Map();
+const spread=(a,n)=>a.length<=n?a:Array.from({length:n},(x,i)=>a[Math.round(i*(a.length-1)/(n-1))]);
+function list(c){let l=memo.get(c);if(l)return l;const all=(c.items?c.items.map(n=>by[n]).filter(Boolean):c[1]=="Фарм"?skins.filter(k=>k.t==+c[2]):skins.filter(k=>new RegExp(c[2]).test(k.name))).sort((a,b)=>b.p-a.p);let w=[];
+if(!c.items&&c[1]=="Фарм"){const rare=spread(all.slice(all.length/3|0),3),junk=spread(skins.filter(k=>k.t<2).sort((a,b)=>b.p-a.p),10);l=[...rare,...junk];w=l.map((k,i)=>i<rare.length?0.03/rare.length:0.97/junk.length)}
+else if(all.length){const mid=all[all.length*0.4|0].p;l=c.items?all:spread(all.filter(k=>k.p>=mid*0.25),16);const goal=0.93*Math.exp(l.reduce((a,k)=>a+Math.log(k.p),0)/l.length);let lo=0,hi=5;
+for(let i=0;i<40;i++){const m=(lo+hi)/2,v=l.map(k=>k.p**-m),sum=v.reduce((a,b)=>a+b),ev=v.reduce((a,x,j)=>a+x*l[j].p,0)/sum;if(ev>goal)lo=m;else hi=m;w=v.map(x=>x/sum)}}else l=all;
+memo.set(c,l);meta.set(l,w);return l}
+function chances(l){const w=meta.get(l),ev=w.reduce((a,x,i)=>a+x*l[i].p,0),v=w.map((x,i)=>l[i].p>ev?x*s.luck:x),sum=v.reduce((a,b)=>a+b);return v.map(x=>x/sum)}
+const cost=l=>+(chances(l).reduce((a,x,i)=>a+x*l[i].p,0)/0.93).toFixed(2);
+function roll(l){let r=Math.random();const p=chances(l);return l[p.findIndex(x=>(r-=x)<0)]||l[l.length-1]}
 function give(k){s.inv.push(k.name);if(!s.seen.includes(k.name))s.seen.push(k.name);if(k.t==5)count("gold")}
 function show(k){play("win");const d=document.createElement("div");d.className="over";d.style.setProperty("--r",colors[k.t]);d.innerHTML=Array.from({length:60},()=>`<i style="--x:${Math.random()*460-230}px;--y:${Math.random()*700-350}px;animation-delay:${Math.random()*0.25}s"></i>`).join("")+`<img src="${k.img}"><h2>${k.name}</h2><b class="num">${fmt(k.p)}</b><button>Забрать</button>`;d.onclick=()=>d.remove();document.body.append(d)}
 function pay(){if(busy)return;s.money+=500;money();play("coin")}
@@ -115,7 +123,7 @@ function view(title,html){const old=$("#m .view");if(old&&title==shown){const t=
 function go(t){if(busy)return;tab=t;pick=[];target=null;extra=0;draw();scrollTo(0,t=="cases"?listY:0)}
 const tiles=(items,now,fn,cl="")=>`<div class="tiles ${cl}">${items.map((x,i)=>`<button class="${x==now?"on":""}" onclick="${fn}(${i})">${x}</button>`).join("")}</div>`;
 const chips=(items,now,fn)=>`<div class="row">${items.map((x,i)=>`<button class="${x==now?"on":""}" onclick="${fn}(${i})">${x}</button>`).join("")}</div>`;
-const cats=["Все","Темы","Персонажи","Раунды","Оружие","Редкое","Мои"],sorts=["Без сортировки","Дешевле","Дороже"];
+const cats=["Все","Фарм","Темы","Персонажи","Раунды","Оружие","Редкое","Мои"],sorts=["Без сортировки","Дешевле","Дороже"];
 function setCat(i){cat=cats[i];draw()}function setOrder(i){order=i;draw()}
 const looks={"Неон":[4,4,310],"Драконы":[1,1,8],"Самурай":[1,5,355],"Аниме":[0,9,330],"Змеи":[0,1,105],"Звери":[0,8,32],"Мифы":[3,10,225],"Природа":[1,5,110],"Океан":[2,2,192],"Огонь":[3,10,18],"Asiimov":[0,7,25],"Эко":[2,5,50],"Форс":[0,7,160],"Фулл бай":[4,6,45],"Ножи":[1,6,48],"Перчатки":[4,8,20]};
 const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))%99991,7);
@@ -130,18 +138,26 @@ else if(p==0&&i<8&&i%2){x.fillStyle=col(20);x.fillRect(0,i*16,128,8)}}
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 let gl,done3={};
 const figs={"Аниме":"girl","Змеи":"snake","Драконы":"dragon","Легенды":"dragon","Монстры":"dragon","Смерть":"skull","Демоны":"skull","Звери":"cat","Хищники":"cat","Самурай":"katana","Короли":"crown","Мифы":"crown","Природа":"tree","Сакура":"tree","Океан":"fish","Огонь":"flame","Лёд":"crystal","Яд":"crystal","Кровь":"crystal","Мрамор":"crystal","Эко":"coins","Золото":"coins","Космос":"planet","Птицы":"bird","Киберпанк":"robot","Asiimov":"robot","Неон":"robot"};
-function render(name){if(done3[name])return done3[name];const n=hash(name),[shape,pat,hue]=looks[name]||[n%7,(n>>3)%11,n%360];
-if(!gl){gl=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});gl.setSize(340,300)}
-const scene=new THREE.Scene(),g=new THREE.Group(),tex=skinTex(pat,hue);
-const main=new THREE.MeshStandardMaterial({map:tex,metalness:shape==1?0.1:0.5,roughness:0.45}),trim=new THREE.MeshStandardMaterial({color:new THREE.Color(`hsl(${shape==1?45:hue},${shape==1?70:12}%,62%)`),metalness:0.85,roughness:0.3}),dark=new THREE.MeshStandardMaterial({color:0x15161a,metalness:0.6,roughness:0.5});
-let host=g;const S=r=>new THREE.SphereGeometry(r,24,16),N=(r,a)=>new THREE.ConeGeometry(r,a,20),M=(u,l)=>new THREE.MeshStandardMaterial({color:new THREE.Color(`hsl(${u%360},${l<10||l>90?0:65}%,${l}%)`),roughness:.5,metalness:.15});
-const put=(geo,m,x=0,y=0,z=0,rz=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);host.add(o);return o},B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),C=(a,b,c,d=32)=>new THREE.CylinderGeometry(a,b,c,d),T=(r,t,s=40)=>new THREE.TorusGeometry(r,t,10,s),H=Math.PI/2;
-put(B(3,1.2,1.8),main,0,-.3);put(B(3.1,.45,1.9),main,0,.55);put(B(3.14,.1,1.94),dark,0,.3);for(const x of[-1.1,1.1]){put(B(.22,1.8,1.98),trim,x);put(B(.3,.4,.12),dark,x*.5,.3,1)}put(T(.5,.09),dark,0,.8);
+function build(name){const n=hash(name),[,pat,hue]=looks[name]||[0,(n>>3)%11,n%360];
+const g=new THREE.Group(),lid=new THREE.Group(),lock=new THREE.Group();let host=g;
+const std=(c,m,r,map)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r,map:map||null}),col=(u,a,l)=>new THREE.Color(`hsl(${u%360},${a}%,${l}%)`);
+const paint=std(col(hue,42,27),0.55,0.42),deep=std(col(hue,42,17),0.55,0.5),metal=std(col(42,30,62),0.9,0.28),dark=std(0x121316,0.6,0.5),art=std(0xffffff,0.3,0.5,skinTex(pat,hue));
+const S=r=>new THREE.SphereGeometry(r,24,16),N=(r,a)=>new THREE.ConeGeometry(r,a,20),M=(u,l)=>std(col(u,l<10||l>90?0:65,l),0.15,0.5);
+const put=(geo,m,x=0,y=0,z=0,rz=0,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);host.add(o);return o},B=(a,b,c)=>new THREE.BoxGeometry(a,b,c),C=(a,b,c,d=32)=>new THREE.CylinderGeometry(a,b,c,d),T=(r,t)=>new THREE.TorusGeometry(r,t,12,32),H=Math.PI/2;
+const slab=(w,t,d,r=0.16)=>{const s=new THREE.Shape(),x=w/2-.05,z=d/2-.05;s.moveTo(-x+r,-z);s.lineTo(x-r,-z);s.quadraticCurveTo(x,-z,x,-z+r);s.lineTo(x,z-r);s.quadraticCurveTo(x,z,x-r,z);s.lineTo(-x+r,z);s.quadraticCurveTo(-x,z,-x,z-r);s.lineTo(-x,-z+r);s.quadraticCurveTo(-x,-z,-x+r,-z);
+const e=new THREE.ExtrudeGeometry(s,{depth:t-.1,bevelSize:.05,bevelThickness:.05,bevelSegments:3});e.rotateX(-H);e.translate(0,-(t-.1)/2,0);return e};
+put(slab(3,1.15,1.8),paint,0,-.35);put(slab(3.1,.14,1.9),deep,0,-.9);put(slab(3.08,.12,1.88),dark,0,.24);
+for(const x of[-1.25,-.85,.85,1.25]){put(slab(.16,.95,.1,.03),deep,x,-.37,.92);put(slab(.16,.95,.1,.03),deep,x,-.37,-.92)}
+for(const x of[-1.53,1.53]){put(B(.06,.5,.9),dark,x,-.25);const hd=put(T(.28,.05),metal,x*1.03,-.25);hd.rotation.y=H}
+const tag=document.createElement("canvas");tag.width=256;tag.height=96;const c=tag.getContext("2d");c.fillStyle="#0c0d10";c.fillRect(0,0,256,96);c.fillStyle="#eee";c.textAlign="center";c.font="bold 36px sans-serif";c.fillText(name.toUpperCase().slice(0,12),128,48);c.font="18px sans-serif";c.fillText("DROP  CASE",128,78);
+put(new THREE.PlaneGeometry(1.15,.43),std(0xffffff,0.2,0.6,new THREE.CanvasTexture(tag)),0,-.5,.945);
+lid.position.set(0,.3,-.9);host=lid;put(slab(3.04,.5,1.84),paint,0,.25,.9);put(slab(2.4,.08,1.3),art,0,.52,.9);for(const x of[-1.35,1.35]){put(slab(.34,.56,1.92,.06),deep,x,.25,.9)}
+for(const x of[-.95,.95]){put(B(.34,.3,.08),metal,x,.14,1.85);put(B(.2,.12,.1),dark,x,.08,1.87)}
+host=g;for(const x of[-.95,.95])put(B(.28,.3,.08),metal,x,.06,.92);for(const x of[-1.45,1.45])for(const z of[-.86,.86])put(slab(.24,.26,.24,.05),metal,x,-.82,z);
+lock.position.set(0,.05,1.02);host=lock;put(slab(.34,.3,.14,.05),metal,0,-.12);const bow=put(new THREE.TorusGeometry(.12,.04,10,24,Math.PI),metal,0,.04);put(C(.035,.035,.05),dark,0,-.12,.08,0,H);
+host=g;g.add(lid,lock);
 const fig=figs[name];
-if(fig=="dragon"||fig=="skull")for(let x=-1.2;x<1.3;x+=.6)put(N(.13,.5),trim,x,1,-.4);
-if(fig=="crystal")for(const x of[-1.4,-.9,1.2])put(new THREE.OctahedronGeometry(.35),M(hue,70),x,1.05,.2);
-if(fig){host=new THREE.Group();host.position.set(0,-.35,1.7);scene.add(host);figure(fig,hue)}
-function figure(f,hue){const skin=M(25,82),black=M(0,6),white=M(0,95),hair=M(hue,68),gold=M(45,58);
+function figure(f,hue){const gold=metal,skin=M(25,82),black=M(0,6),white=M(0,95),hair=M(hue,68);
 const eyes=(y,z,d=.17,r=.09)=>{for(const x of[-d,d]){put(S(r),white,x,y,z);put(S(r*.6),black,x,y,z+r*.7)}};
 if(f=="girl"){put(N(.45,.8),M(hue,45),0,-.25);put(S(.46),hair,0,.6,-.08);put(S(.38),skin,0,.55,.08);eyes(.55,.42,.14,.085);put(B(.72,.18,.2),hair,0,.86,.3);for(const x of[-.52,.52]){put(N(.18,.9),hair,x,.35,0,x>0?.35:-.35);put(S(.1),M(350,55),x*.85,.82,.1)}for(const x of[-.14,.14])put(C(.06,.06,.35),skin,x,-.8)}
 else if(f=="snake"||f=="dragon"){const green=M(hue,38);const pts=[[-.9,-.55,0],[-.4,-.55,.5],[.4,-.55,.4],[.6,-.45,-.2],[0,-.3,-.25],[-.3,0,.1],[0,.35,.2],[0,.6,.35]].map(p=>new THREE.Vector3(...p));put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),64,.17,12),green);put(S(.3),green,0,.7,.45);eyes(.82,.65,.14,.07);put(B(.05,.03,.4),M(350,50),0,.62,.85);if(f=="dragon")for(const x of[-1,1]){put(N(.08,.45),gold,x*.2,1.05,.35,-x*.4);put(N(.4,1),M(hue,28),x*.65,.3,-.2,-x*1.1)}}
@@ -157,17 +173,48 @@ else if(f=="coins")for(const [x,n] of[[-.5,3],[0,6],[.5,4]])for(let i=0;i<n;i++)
 else if(f=="planet"){put(S(.55),hair,0,.05);put(T(.85,.06),gold,0,.05,0,.3,1.25)}
 else if(f=="bird"){put(S(.35),hair,0,0);put(S(.24),hair,0,.45,.1);eyes(.5,.3,.1,.05);put(N(.09,.3),gold,0,.4,.42,0,H);for(const x of[-1,1])put(N(.25,1.1),M(hue+20,55),x*.65,.15,0,-x*1.9)}
 else if(f=="robot"){put(B(.7,.55,.5),white,0,.35);put(B(.55,.16,.05),M(hue,60),0,.38,.28);put(B(.5,.5,.4),hair,0,-.3);put(C(.03,.03,.3),black,0,.75);put(S(.08),M(350,55),0,.93);for(const x of[-.4,.4])put(C(.09,.09,.5),black,x,-.3,0,x*.5)}}
-g.rotation.set(.28,shape==3?-.3:-.55,0);g.position.y=.15;scene.add(g);scene.add(new THREE.HemisphereLight(0xffffff,0x222233,.9));
-const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(3,5,4);scene.add(sun);const rim=new THREE.PointLight(new THREE.Color(`hsl(${hue},90%,60%)`),1.6,20);rim.position.set(-4,1,-1);scene.add(rim);
-const cam=new THREE.PerspectiveCamera(32,340/300,.1,50);cam.position.set(0,.8,7.4);cam.lookAt(0,0,0);gl.render(scene,cam);
-const url=gl.domElement.toDataURL();scene.traverse(o=>o.geometry&&o.geometry.dispose());tex.dispose();[main,trim,dark].forEach(m=>m.dispose());return done3[name]=url}
+if(fig){host=new THREE.Group();host.position.set(1.25,-.55,1.25);host.scale.setScalar(.6);g.add(host);figure(fig,hue);host=g}
+return{g,lid,lock,hue}}
+function lights(scene,hue){scene.add(new THREE.HemisphereLight(0xffffff,0x222233,.85));const sun=new THREE.DirectionalLight(0xfff0dd,1);sun.position.set(3,5,4);scene.add(sun);const rim=new THREE.PointLight(new THREE.Color(`hsl(${hue},90%,60%)`),1.5,20);rim.position.set(-4,1,-1);scene.add(rim)}
+function render(name){if(done3[name])return done3[name];
+if(!gl){gl=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});gl.setSize(340,300)}
+const scene=new THREE.Scene(),b=build(name);b.g.rotation.set(.12,-.5,0);b.g.position.y=.1;scene.add(b.g);lights(scene,b.hue);
+const cam=new THREE.PerspectiveCamera(32,340/300,.1,50);cam.position.set(0,1.9,7.2);cam.lookAt(0,0,0);gl.render(scene,cam);
+return done3[name]=gl.domElement.toDataURL()}
+const grounds={snow:["#e8f2fa","#b9d3e8"],sand:["#d9b56f","#b88a44"],grass:["#3f7a35","#27521f"],water:["#14718f","#0b4560"],lava:["#241210","#ff5a1a"],wood:["#7a5232","#4a2f1a"],metal:["#3a3f49","#232730"],stone:["#6d6a66","#46433f"],felt:["#6b1f34","#43101f"]};
+const places={"Лёд":"snow","Пустыня":"sand","Природа":"grass","Камуфляж":"grass","Яд":"grass","Океан":"water","Огонь":"lava","Демоны":"lava","Драконы":"lava","Самурай":"wood","Сакура":"wood","Ретро":"wood","Мифы":"stone","Смерть":"stone","Урбан":"stone","Мрамор":"stone","Золото":"felt","Короли":"felt","Фарм Тайное":"felt","Аниме":"felt"};
+function ground(kind){const [a,b]=grounds[kind],c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),R=Math.random;x.fillStyle=a;x.fillRect(0,0,256,256);x.fillStyle=x.strokeStyle=b;x.lineWidth=3;
+for(let i=0;i<(kind=="wood"||kind=="metal"?9:kind=="lava"?28:700);i++){const u=R()*256,v=R()*256;if(kind=="wood"||kind=="metal")x.fillRect(0,i*32,256,4);else{x.beginPath();x.moveTo(u,v);if(kind=="lava"){x.lineTo(u+R()*60-30,v+R()*60-30);x.lineTo(u+R()*90-45,v+R()*90-45);x.stroke()}else if(kind=="water"){x.lineTo(u+20,v);x.stroke()}else{x.arc(u,v,1+R()*3,0,7);x.fill()}}}
+return new THREE.CanvasTexture(c)}
+let live,act=null;
+function stage(c){const name=c.name||c[0],box=$("#stage");if(!box||!window.THREE)return;
+if(!live){live=new THREE.WebGLRenderer({alpha:true,antialias:true});live.setPixelRatio(Math.min(2,devicePixelRatio))}
+box.append(live.domElement);live.setSize(box.clientWidth,box.clientHeight,false);
+const scene=new THREE.Scene(),b=build(name),kind=places[name]||"metal";box.style.background=`linear-gradient(hsl(${b.hue},45%,8%),hsl(${b.hue},55%,28%))`;
+const floor=new THREE.Mesh(new THREE.CircleGeometry(5,48),new THREE.MeshStandardMaterial({map:ground(kind),roughness:kind=="water"||kind=="metal"?0.35:0.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.98;scene.add(floor,b.g);lights(scene,b.hue);
+const glow=new THREE.PointLight(new THREE.Color(`hsl(${b.hue},100%,70%)`),0,8);glow.position.set(0,.7,0);scene.add(glow);
+const dots=new THREE.BufferGeometry();dots.setAttribute("position",new THREE.Float32BufferAttribute(Array.from({length:240},(x,i)=>i%3==1?Math.random()*4-1:Math.random()*8-4),3));const dust=new THREE.Points(dots,new THREE.PointsMaterial({color:kind=="snow"?0xffffff:new THREE.Color(`hsl(${b.hue},90%,70%)`),size:.05}));scene.add(dust);
+const cam=new THREE.PerspectiveCamera(34,box.clientWidth/box.clientHeight,.1,50);cam.position.set(0,2.2,7.4);cam.lookAt(0,.25,0);
+const me=act={t0:0};
+const frame=now=>{if(act!=me||!live.domElement.isConnected)return;
+const t=me.t0?(now-me.t0)/me.len:0,up=Math.min(1,t/.35),open=Math.max(0,Math.min(1,(t-.62)/.3));
+b.g.position.y=up*(2-up)*.65+(t?0:Math.sin(now/700)*.02);b.g.rotation.y=-.45*(1-up)+(t?0:Math.sin(now/1300)*.12);b.g.rotation.z=t>.35&&t<.5?Math.sin(now/18)*.05:0;
+if(t>.5){if(!me.click){me.click=1;play("tap")}const d=Math.min(1,(t-.5)/.2);b.lock.position.y=.05-d*d*1.6;b.lock.rotation.z=d*1.4}else{b.lock.position.y=.05;b.lock.rotation.z=0}
+b.lid.rotation.x=-1.9*(1-(1-open)**3);glow.intensity=open*4;dust.rotation.y=now/6000;live.render(scene,cam);
+if(t>=1&&me.done){const f=me.done;me.done=null;f()}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
+function spin(){const l=list(cur),total=cost(l)*many;if(busy)return;if(s.money<total)return play("lose");
+if(!act||!window.THREE){$("#reel").hidden=false;return reels()}
+stage(cur);busy=true;const me=act;$("#spin").disabled=true;
+const go2=()=>{if(!me.done&&!busy)return;me.done=null;clearTimeout(timer);$("#skip3")?.remove();busy=false;$("#spin").disabled=false;$("#reel").hidden=false;reels()};
+me.t0=performance.now();me.len=fast?600:2200;me.done=go2;const timer=setTimeout(go2,me.len+800);
+$("#stage").insertAdjacentHTML("beforeend",'<button id="skip3">Пропустить</button>');$("#skip3").onclick=go2}
 const seeing=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||!window.THREE)return;const i=e.target.dataset.n;e.target.querySelector(".box").src=render(i);seeing.unobserve(e.target)}),{rootMargin:"200px"});
 function crate(name,img){return `<div class="c3" data-n="${name}"><img class="box" alt="" ${done3[name]?`src="${done3[name]}"`:""}>${figs[name]?"":`<img class="skin" loading="lazy" src="${img}">`}</div>`}
 const extraCases=[["Легенды","Темы","Dragon|Howl|Gungnir"],["Киберпанк","Темы","Cyber|Neural|Code|Digital"],["Кровь","Темы","Blood|Crimson|Red"],["Золото","Темы","Gold|Brass|Gilded"],["Лёд","Темы","Ice|Frost|Arctic|Winter|Snow"],["Пустыня","Темы","Desert |Sand|Dune|Sahara"],["Космос","Темы","Nebula|Cosmic|Space|Orbit|Moon|Star"],["Мрамор","Темы","Marble|Doppler"],["Градиент","Темы","Fade"],["Ночь","Темы","Night|Midnight|Black"],["Яд","Темы","Toxic|Acid|Poison|Venom|Radiation"],["Камуфляж","Темы","DDPAT|Camo|Mesh"],["Урбан","Темы","Urban|Concrete|Asphalt"],["Ретро","Темы","Vintage|Retro|Old|Classic"],["Смерть","Персонажи","Death|Skull|Bone|Reaper"],["Демоны","Персонажи","Demon|Devil|Hell"],["Короли","Персонажи","King|Queen|Emperor|Empress|Prince"],["Змеи","Персонажи","Serpent|Viper|Snake|Python"],["Птицы","Персонажи","Phoenix|Eagle|Crow|Hawk|Bird"],["Хищники","Персонажи","Beast|Predator|Leopard|Lion"],["Монстры","Персонажи","Monster|Kraken|Hydra|Zombie"],["Сакура","Темы","Sakura|Blossom|Flower|Lotus"]];
-function addCases(){cases.push(...extraCases);for(const m of new Set(skins.map(k=>k.name.split(" | ")[0]))){if(m=="AK-47"||m=="AWP")continue;cases.push([m.replace("★ ",""),m[0]=="★"?"Редкое":"Оружие","^"+m+"( \\||$)"])}}
+function addCases(){cases.unshift(["Фарм Тайное","Фарм",4],["Фарм Засекреченное","Фарм",3],["Фарм Запрещённое","Фарм",2],["Фарм Ножи","Фарм",5]);cases.push(...extraCases);for(const m of new Set(skins.map(k=>k.name.split(" | ")[0]))){if(m=="AK-47"||m=="AWP")continue;cases.push([m.replace("★ ",""),m[0]=="★"?"Редкое":"Оружие","^"+m+"( \\||$)"])}}
 function cards(){let a=cases.concat(s.own).map((c,i)=>({c,i,name:c.name||c[0],cat:c.items?"Мои":c[1],l:list(c)})).filter(x=>x.l.length&&(cat=="Все"||x.cat==cat)&&x.name.toLowerCase().includes(find));a.forEach(x=>x.p=cost(x.l));if(order)a.sort((x,y)=>order==1?x.p-y.p:y.p-x.p);
 $("#cs").innerHTML=a.map(x=>`<div class="c case" onclick="openCase(${x.i})">${crate(x.name,x.l[0].img)}${x.name}<b>${fmt(x.p)}</b></div>`).join("");document.querySelectorAll(".c3").forEach(e=>seeing.observe(e))}
-function openCase(i){listY=scrollY;scrollTo(0,0);cur=cases.concat(s.own)[i];const l=list(cur);view(cur.name||cur[0],`<div id="reel"><div id="strip">${Array.from({length:9},()=>card(rnd(l))).join("")}</div></div>${chips(amounts.map(a=>"x"+a),"x"+many,"setMany")}<button class="main" id="spin" onclick="spin()">Открыть за ${fmt(cost(l)*many)}</button><div class="row"><button onclick="fast=!fast;this.classList.toggle('on')" class="${fast?"on":""}">Быстро</button><button onclick="go('cases')">Назад</button></div><div class="grid">${l.map(k=>card(k)).join("")}</div>`);$("#strip").style.transform=`translateX(${$("#reel").clientWidth/2-4*138-65}px)`}
+function openCase(i){listY=scrollY;scrollTo(0,0);cur=cases.concat(s.own)[i];const l=list(cur);view(cur.name||cur[0],`<div id="stage"></div><div id="reel" hidden><div id="strip">${Array.from({length:9},()=>card(rnd(l))).join("")}</div></div>${chips(amounts.map(a=>"x"+a),"x"+many,"setMany")}<button class="main" id="spin" onclick="spin()">Открыть за ${fmt(cost(l)*many)}</button><div class="row"><button onclick="fast=!fast;this.classList.toggle('on')" class="${fast?"on":""}">Быстро</button><button onclick="go('cases')">Назад</button></div><div class="grid">${l.map((k,i)=>card(k).replace("</b>",` · ${(chances(l)[i]*100).toFixed(1)}%</b>`)).join("")}</div>`);stage(cur);}
 const amounts=[1,2,3,5,10];let many=1;
 function setMany(i){if(busy)return;many=amounts[i];document.querySelectorAll(".row button").forEach(b=>{if(b.textContent[0]=="x")b.classList.toggle("on",b.textContent=="x"+many)});$("#spin").textContent="Открыть за "+fmt(cost(list(cur))*many)}
 function multi(){const l=list(cur),total=cost(l)*many,n=many;if(s.money<total)return play("lose");busy=true;s.money-=total;
@@ -184,7 +231,7 @@ d.innerHTML=`<h2>Выпало на ${fmt(sum)}</h2><div class="scroll"><div clas
 d.querySelector("#keep").onclick=()=>d.remove();
 d.querySelector("#all").onclick=()=>{s.inv.splice(-n);s.money+=sum;for(let i=0;i<n;i++)count("sells");money();play("coin");d.remove()}};
 const end=setTimeout(finish,time+n*120+300);d.querySelector("#skip").onclick=finish}
-function spin(){const l=list(cur),p=cost(l);if(busy)return;if(many>1)return multi();if(s.money<p)return play("lose");busy=true;s.money-=p;const win=roll(l);give(win);count("opens");money();
+function reels(){const l=list(cur),p=cost(l);if(busy)return;if(many>1)return multi();if(s.money<p)return play("lose");busy=true;s.money-=p;const win=roll(l);give(win);count("opens");money();
 const st=$("#strip");st.innerHTML=Array.from({length:45},(x,n)=>card(n==40?win:roll(l))).join("");
 const end=40*138+65-$("#reel").clientWidth/2+Math.random()*80-40,time=fast?900:6000,t0=performance.now();let last=0;
 const step=now=>{const q=Math.min(1,(now-t0)/time),x=end*(1-(1-q)**4),n=x/138|0;st.style.transform=`translateX(${-x}px)`;if(n!=last){last=n;play("tick")}if(q<1)return requestAnimationFrame(step);busy=false;show(win)};requestAnimationFrame(step)}
@@ -226,7 +273,7 @@ if(tab=="cases"){view("Кейсы",`<div class="bonus"><div><h1>Бонус дн�
 if(tab=="inv")view("Скины",chips(["Инвентарь","Коллекция"],sub=="inv"?"Инвентарь":"Коллекция","setSub")+(sub=="inv"?`<div class="row"><button onclick="pick=s.inv.map((n,i)=>i);draw()">Выбрать все</button><button onclick="sell()">Продать</button></div><div class="grid">${grid()}</div>`:`Собрано ${s.seen.length} из ${skins.length}<div class="grid">${s.seen.map(n=>by[n]).filter(Boolean).sort((a,b)=>b.p-a.p).map(k=>`<div class="ped" style="--r:${colors[k.t]}55"><img src="${k.img}"><div></div>${k.name}</div>`).join("")}</div>`));
 if(tab=="up"){const k=pick.length&&by[s.inv[pick[0]]];view("Апгрейд",`<div class="grid">${k?card(k,"pick=[];target=null;draw()"):'<div class="c">Твой скин</div>'}${target?card(target):'<div class="c">Цель</div>'}</div><div id="wheel"><i id="pin"></i><b id="pc"></b></div>Из баланса: <span id="ex"></span><input type="range" max="${s.money}" step="0.01" value="${extra}" oninput="extra=+this.value;meter()"><button class="main" id="ub" onclick="upgrade()">Апгрейд</button><div class="row"><button onclick="risky=!risky;this.textContent=risky?'Азартный':'Предсказуемый'">${risky?"Азартный":"Предсказуемый"}</button><button class="${fast?"on":""}" onclick="fast=!fast;this.classList.toggle('on')">Быстро</button></div><h2>${k?"Выбери цель":"Выбери свой скин"}</h2>${k?tiles(mults.map(x=>"x"+x),"x"+mult,"setMult")+`<input placeholder="Поиск цели" value="${seek}" oninput="seek=this.value;targets()">`:""}<div class="grid" id="tg">${k?"":grid()}</div>`);if(k)targets();meter()}
 if(tab=="con"){view("Контракт",`<h2>Договор обмена</h2>Положи от 3 до 10 любых скинов. Выпадет один: может оказаться дешёвым, а может стоить до 4 раз дороже вклада. Выбрано: <span id="cnt">${pick.length}</span><h2>Подпись</h2><canvas id="sg"></canvas><div class="row"><button onclick="sign()">Стереть</button></div><button class="main" onclick="contract()">Подписать и обменять</button><div class="grid">${grid()}</div>`);sign()}
-if(tab=="more")view("Ещё",`<h2>Задания</h2>${tasks.map((t,i)=>{const n=Math.min(s.stat[t[0]]||0,t[1]),d=s.done.includes(i);return`<div class="row"><button style="text-align:left" ${d||n<t[1]?"disabled":""} onclick="claim(${i})">${t[3]} (${n}/${t[1]}) ${d?"готово":"+$"+t[2]}</button></div>`}).join("")}<h2>Оформление</h2><div class="row">${[["graphite","Графит"],["ivory","Слоновая кость"],["emerald","Изумруд"],["glass","Стекло"]].map(x=>`<button class="${s.look==x[0]?"on":""}" onclick="set('look','${x[0]}')">${x[1]}</button>`).join("")}</div><h2>Звук</h2><div class="row">${[["slot","Слот"],["modern","Кейс-сайт"],["bubble","Пузыри"],["drop","Капли"],["soft","Мягкий"],["off","Выкл"]].map(x=>`<button class="${s.pack==x[0]?"on":""}" onclick="set('pack','${x[0]}');play('win')">${x[1]}</button>`).join("")}</div><h2>Веса шансов</h2>${rn.map((n,i)=>`<div class="row" style="align-items:center;color:${colors[i]}"><span style="flex:1">${n}</span><input type="number" min="0" style="width:90px" value="${s.odds[i]}" onchange="s.odds[${i}]=Math.max(0,+this.value||0);save()"></div>`).join("")}<div class="row"><button onclick="s.own=[];save()">Удалить мои кейсы</button></div>`)}
+if(tab=="more")view("Ещё",`<h2>Задания</h2>${tasks.map((t,i)=>{const n=Math.min(s.stat[t[0]]||0,t[1]),d=s.done.includes(i);return`<div class="row"><button style="text-align:left" ${d||n<t[1]?"disabled":""} onclick="claim(${i})">${t[3]} (${n}/${t[1]}) ${d?"готово":"+$"+t[2]}</button></div>`}).join("")}<h2>Оформление</h2><div class="row">${[["graphite","Графит"],["ivory","Слоновая кость"],["emerald","Изумруд"],["glass","Стекло"]].map(x=>`<button class="${s.look==x[0]?"on":""}" onclick="set('look','${x[0]}')">${x[1]}</button>`).join("")}</div><h2>Звук</h2><div class="row">${[["slot","Слот"],["modern","Кейс-сайт"],["bubble","Пузыри"],["drop","Капли"],["soft","Мягкий"],["off","Выкл"]].map(x=>`<button class="${s.pack==x[0]?"on":""}" onclick="set('pack','${x[0]}');play('win')">${x[1]}</button>`).join("")}</div><h2>Удача</h2><div class="row">${[1,2,5].map(x=>`<button class="${s.luck==x?"on":""}" onclick="set('luck',${x})">x${x}</button>`).join("")}</div><div class="row"><button onclick="s.own=[];save()">Удалить мои кейсы</button></div>`)}
 const tiers={"Consumer Grade":0,"Industrial Grade":0,"Mil-Spec Grade":1,"Restricted":2,"Classified":3},base=[0.1,0.5,3,15,80,400];
 const rates=[["Butterfly",2.6],["Karambit",2.3],["M9 Bayonet",2],["Talon",1.5],["Skeleton",1.4],["Bayonet",1.3],["Gut Knife|Shadow Daggers|Navaja|Falchion|Bowie",0.55],["Sport Gloves|Specialist",1.3],["Bloodhound|Broken Fang|Hydra",0.55],
 ["Dragon Lore|Howl|Wild Lotus|Gungnir",25],["Medusa|Fire Serpent|The Prince",8],["Printstream|Asiimov|Neo-Noir|Hyper Beast|Vulcan",1.8],["Fade|Doppler|Tiger Tooth|Lore|Crimson Web|Slaughter",1.8],["Safari Mesh|Boreal Forest|Urban Masked|Forest DDPAT|Scorched|Stained",0.5]];
