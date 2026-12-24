@@ -57,6 +57,12 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .lane div{display:flex}.lane img{flex:0 0 80px;width:80px;height:54px;max-height:none;padding:4px;animation:none;filter:none;background:linear-gradient(0deg,color-mix(in srgb,var(--r) 60%,transparent),transparent)}
 .over .grid{width:100%;flex:none}.over .c{color:#fff;background-color:#17191e}.over .c img{width:100%;animation:pop .5s;filter:none}
 .over .row{width:100%}
+#wheel i:after{content:"";left:50%;margin-left:-10px;top:-6px;border:10px solid transparent;border-top:20px solid var(--t);border-bottom:0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.tiles button{padding:10px 2px;font-size:12px}.tiles.cats button:first-child{grid-column:1/-1}
+.case{padding:0 0 10px;overflow:hidden}.case svg{display:block;width:100%;height:auto;margin-bottom:8px}
+.over.multi{justify-content:flex-start;overflow:hidden;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 14px)}
+.scroll{flex:1;min-height:0;width:100%;overflow-y:auto;display:grid;grid-template-columns:1fr;gap:16px;align-content:safe center}.scroll.two{grid-template-columns:1fr 1fr;gap:16px 10px}
+.multi .lane{height:var(--h)}.multi .lane img{flex:0 0 var(--w);width:var(--w);height:var(--h)}.scroll .grid{grid-column:1/-1;margin:0}.multi>.row,.multi>button{flex:none;margin:0}
 </style></head><body>
 <header><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -69,13 +75,18 @@ const cases=[
 ["Эко","Раунды","^(Glock-18|USP-S|P250) "],["Форс","Раунды","^(Desert Eagle|Tec-9|MAC-10|MP9) "],["Фулл бай","Раунды","^(AK-47|M4A4|M4A1-S|AWP) "],["AK-47","Оружие","^AK-47 "],["AWP","Оружие","^AWP "],["Пистолеты","Оружие","^(Glock-18|USP-S|Desert Eagle|Five-SeveN) "],["ПП","Оружие","^(P90|MP7|MP9|UMP-45) "],["Ножи","Редкое","★ (Karambit|Butterfly|M9)"],["Перчатки","Редкое","Gloves \\||Wraps \\|"]];
 const tasks=[["opens",5,10,"Открой 5 кейсов"],["opens",50,100,"Открой 50 кейсов"],["ups",3,15,"Сделай 3 апгрейда"],["wins",5,60,"Выиграй 5 апгрейдов"],["cons",1,20,"Подпиши контракт"],["sells",20,30,"Продай 20 скинов"],["gold",1,80,"Выбей нож или перчатки"]];
 let s=Object.assign({money:100,inv:[],seen:[],own:[],day:"",odds:[55,25,12,5,2,1]},JSON.parse(localStorage.drop||"{}"));
-s.stat=s.stat||{};s.done=s.done||[];s.look=s.look||"graphite";s.pack=["drop","soft","off"].includes(s.pack)?s.pack:"bubble";
+s.stat=s.stat||{};s.done=s.done||[];s.look=s.look||"graphite";s.pack=["drop","soft","off","slot","modern"].includes(s.pack)?s.pack:"bubble";
 let skins=[],by={},tab="cases",sub="inv",pick=[],busy=false,fast=false,risky=true,target=null,extra=0,cat="Все",order=0,find="",cur,ac,signed=0;
 const $=q=>document.querySelector(q),fmt=v=>"$"+v.toFixed(2),save=()=>localStorage.drop=JSON.stringify(s),rnd=a=>a[Math.random()*a.length|0];
 const count=k=>s.stat[k]=(s.stat[k]||0)+1;
 function money(){$("#money").textContent=fmt(s.money)+" +";save()}
 function tone(f,at,len,vol,to,type="sine"){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len*0.7);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+0.02)}
+function noise(f,at,len,vol){const b=ac.createBuffer(1,ac.sampleRate*len|0,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**4;const n=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();n.buffer=b;q.type="bandpass";q.frequency.value=f;q.Q.value=3;g.gain.value=vol;n.connect(q).connect(g).connect(ac.destination);n.start(ac.currentTime+at)}
+function slot(k){const bell=(f,at)=>[1,2.41,3.9].forEach((m,i)=>tone(f*m,at,0.5/(i+1),0.09/(i+1)));const clunk=at=>{noise(1700,at,0.03,1.2);tone(150,at,0.06,0.2,70)};
+if(k=="tick")clunk(0);else if(k=="tap"){noise(2600,0,0.02,0.9);noise(900,0.035,0.02,0.6)}else if(k=="win")for(let i=0;i<10;i++)bell(i%2?1320:1047,i*0.09);else if(k=="coin")for(let i=0;i<14;i++){const at=i*0.05+Math.random()*0.02;noise(6500,at,0.025,0.7);tone(2500+Math.random()*1400,at,0.09,0.05)}else{clunk(0);clunk(0.16);tone(200,0.3,0.5,0.15,60)}}
+function modern(k){if(k=="tick"){noise(4200,0,0.015,0.5);tone(1250,0,0.035,0.07,900)}else if(k=="tap")tone(880,0,0.07,0.1,1320);else if(k=="win"){noise(2500,0,0.5,0.35);tone(110,0,0.5,0.3,55);[523,784,1047,1319,1568].forEach((f,i)=>tone(f,0.08+i*0.035,0.9,0.07,0,"triangle"))}else if(k=="coin")[1568,2093,2637].forEach((f,i)=>tone(f,i*0.07,0.3,0.08));else{tone(240,0,0.35,0.2,60);noise(500,0,0.2,0.4)}}
 function play(k){if(s.pack=="off")return;if(!ac)ac=new AudioContext();if(ac.state!="running")ac.resume();
+if(s.pack=="slot")return slot(k);if(s.pack=="modern")return modern(k);
 const note=(f,at,len,vol=0.13)=>{if(s.pack=="drop")tone(f*2.4,at,len,vol,f*1.2);else if(s.pack=="soft"){tone(f,at,len*1.6,vol,0,"triangle");tone(f*2,at,len,vol/5)}else tone(f*0.6,at,len,vol,f*1.5)};
 if(k=="tick")note(420,0,0.05,0.09);
 else if(k=="tap")note(360,0,0.1);
@@ -93,21 +104,31 @@ function show(k){play("win");const d=document.createElement("div");d.className="
 function pay(){if(busy)return;s.money+=50;money();play("coin")}
 function view(title,html){$("#title").textContent=title;$("#m").innerHTML=`<div class="view">${html}</div>`;money()}
 function go(t){if(busy)return;tab=t;pick=[];target=null;extra=0;draw();scrollTo(0,0)}
+const tiles=(items,now,fn,cl="")=>`<div class="tiles ${cl}">${items.map((x,i)=>`<button class="${x==now?"on":""}" onclick="${fn}(${i})">${x}</button>`).join("")}</div>`;
 const chips=(items,now,fn)=>`<div class="row">${items.map((x,i)=>`<button class="${x==now?"on":""}" onclick="${fn}(${i})">${x}</button>`).join("")}</div>`;
 const cats=["Все","Темы","Персонажи","Раунды","Оружие","Редкое","Мои"],sorts=["Без сортировки","Дешевле","Дороже"];
 function setCat(i){cat=cats[i];draw()}function setOrder(i){order=i;draw()}
-const hues=[320,8,350,265,35,230,130,195,18,205,45,160,42,15,215,190,285,48,25];
-const marks=["M0-11L3-3H11L5 2L7 11L0 6L-7 11L-5 2L-11-3H-3Z","M0-12C8-4 10 2 6 8C3 12-5 12-7 6C-9 0-3-2 0-12Z","M2-12L-8 2H-1L-3 12L8-3H1Z","M0-11L10-5V5L0 11L-10 5V-5Z"];
-function crate(i,img){const h=hues[i%hues.length],c=l=>`hsl(${h} 55% ${l}%)`;return `<svg viewBox="0 0 160 130"><defs><linearGradient id="l${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c(52)}"/><stop offset="1" stop-color="${c(26)}"/></linearGradient><linearGradient id="b${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${c(30)}"/><stop offset="1" stop-color="${c(10)}"/></linearGradient><radialGradient id="g${i}"><stop stop-color="${c(65)}" stop-opacity=".7"/><stop offset="1" stop-color="${c(50)}" stop-opacity="0"/></radialGradient></defs>
-<ellipse cx="80" cy="55" rx="78" ry="55" fill="url(#g${i})"/><ellipse cx="80" cy="122" rx="64" ry="6" fill="#0008"/>
-<path d="M62 52V45Q62 40 68 40H92Q98 40 98 45V52" fill="none" stroke="#3b3e46" stroke-width="6"/>
-<path d="M22 50H138L150 74H10Z" fill="url(#l${i})"/><path d="M28 55H132L140 70H20Z" fill="none" stroke="#fff4" stroke-width="1.5"/>
-<rect x="10" y="74" width="140" height="44" rx="7" fill="url(#b${i})"/><path d="M10 76H150" stroke="#000a" stroke-width="3"/><path d="M11 79H149" stroke="#fff3"/>
-${[24,44,108,128].map(x=>`<rect x="${x}" y="82" width="8" height="30" rx="4" fill="#0005"/>`).join("")}
-${[34,114].map(x=>`<rect x="${x}" y="68" width="12" height="17" rx="3" fill="#c9ccd3"/><rect x="${x+3}" y="72" width="6" height="5" fill="#555a66"/>`).join("")}
-<path d="M10 106V111Q10 118 17 118H24ZM150 106V111Q150 118 143 118H136Z" fill="#c9ccd3"/>
-<circle cx="80" cy="96" r="16" fill="#0007" stroke="${c(70)}" stroke-width="1.5"/><path transform="translate(80 96)" d="${marks[i%4]}" fill="${c(75)}"/>
-<image href="${img}" x="22" y="0" width="116" height="78"/></svg>`}
+const rows=(n,f)=>Array.from({length:n},(x,i)=>f(i)).join("");
+const art={"Неон":["#ff2bd6","#160b3a",rows(9,i=>`<path d="M80 62L${i*40-80} 120"/>`)+rows(5,i=>`<path d="M0 ${70+i*i*3}H160"/>`)],
+"Драконы":["#c8321e","#2a0705",rows(35,i=>`<path d="M${i%7*26-(i/7|0)%2*13} ${(i/7|0)*22+10}q13 22 26 0"/>`)],
+"Самурай":["#e9d8b4","#7a1420",`<circle cx="80" cy="48" r="34" fill="#c81e2e" stroke="none"/><path stroke-width="6" d="M34 34H126M44 48H116M54 34V110M106 34V110"/>`],
+"Аниме":["#8a5cff","#12082e",rows(24,i=>`<path d="M80 55L${80+120*Math.cos(i/3.8)} ${55+120*Math.sin(i/3.8)}"/>`)],
+"Звери":["#e08a1e","#2b1400",rows(3,i=>`<path stroke-width="9" d="M${40+i*28} 8Q${75+i*28} 55 ${55+i*28} 108"/>`)],
+"Мифы":["#3b63c9","#070d2a",`<path d="M25 30L80 6L135 30Z"/>`+rows(6,i=>`<path stroke-width="8" d="M${35+i*18} 38V105"/>`)],
+"Природа":["#3f9a4a","#06210f",rows(12,i=>`<path d="M${i*47%160} ${i*31%110}q18-18 30 0q-18 18-30 0z"/>`)],
+"Океан":["#14a3c7","#032340",rows(6,i=>`<path stroke-width="4" d="M0 ${20+i*18}q20-16 40 0t40 0t40 0t40 0"/>`)],
+"Огонь":["#ff7a18","#3a0800",rows(6,i=>`<path d="M${i*28} 120C${i*28-18} 80 ${i*28+22} 70 ${i*28+8} ${25+i%3*18}C${i*28+44} 70 ${i*28+38} 95 ${i*28+26} 120Z" fill="#ffd04555"/>`)],
+"Asiimov":["#f4f4f0","#e8681c",`<path fill="#16181c" d="M0 80L50 30H70L20 80ZM90 120L160 50V75L115 120Z"/><path stroke="#16181c" d="M0 20H60L80 40H160M100 0V25L125 50"/>`],
+"Эко":["#9c8a3a","#1d1a08",rows(3,i=>`<circle cx="80" cy="55" r="${20+i*18}" stroke-dasharray="6 6"/>`)],
+"Форс":["#19b58a","#04241c",`<path d="M90 0L45 65H75L60 120L120 45H88L110 0Z" fill="#fff3"/>`],
+"Фулл бай":["#c9a227","#241a02",rows(3,i=>`<path d="M80 ${4+i*10}L${135-i*14} ${26+i*8}Q${128-i*14} ${90-i*4} 80 ${114-i*10}Q${32+i*14} ${90-i*4} ${25+i*14} ${26+i*8}Z"/>`)],
+"AK-47":["#a5542a","#1c0d05",rows(10,i=>`<path stroke-width="7" d="M${i*24-60} 120L${i*24} 0"/>`)],
+"AWP":["#4d7d32","#0b1606",`<circle cx="80" cy="55" r="44"/><circle cx="80" cy="55" r="3"/><path d="M80 0V42M80 68V120M20 55H67M93 55H140"/>`],
+"Пистолеты":["#5a6b80","#0d1117",rows(5,i=>`<circle cx="80" cy="55" r="${10+i*15}"/>`)],
+"ПП":["#d0455f","#22060c",rows(40,i=>`<circle cx="${i%8*22+4}" cy="${(i/8|0)*24+10}" r="4"/>`)],
+"Ножи":["#e6c15a","#141008",rows(4,i=>`<path fill="#fff2" d="M${i*40} 110Q${i*40+20} 40 ${i*40+70} 0Q${i*40+45} 60 ${i*40} 110Z"/>`)],
+"Перчатки":["#8b4a2b","#1a0b05",rows(6,i=>`<path stroke-dasharray="7 5" d="M0 ${i*22}L160 ${i*22+30}"/>`)]};
+function crate(i,img){const c=cases[i],[a,b,m]=(c&&art[c[0]])||["#6b6f7a","#14161b",rows(14,j=>`<circle cx="${j*59%160}" cy="${j*37%115}" r="2"/>`)];return `<svg viewBox="0 0 160 130"><defs><linearGradient id="c${i}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="160" height="130" fill="url(#c${i})"/><g fill="none" stroke="#fff" stroke-width="2" opacity=".4">${m}</g><ellipse cx="80" cy="100" rx="60" ry="8" fill="#0007"/><image href="${img}" x="10" y="16" width="140" height="96"/><path d="M0 118H160V130H0Z" fill="#0009"/><path d="M0 118H160" stroke="#fff6"/><rect x="66" y="112" width="28" height="12" rx="3" fill="#d6d9df"/></svg>`}
 function cards(){let a=cases.concat(s.own).map((c,i)=>({c,i,name:c.name||c[0],cat:c.items?"Мои":c[1],l:list(c)})).filter(x=>x.l.length&&(cat=="Все"||x.cat==cat)&&x.name.toLowerCase().includes(find));a.forEach(x=>x.p=cost(x.l));if(order)a.sort((x,y)=>order==1?x.p-y.p:y.p-x.p);
 $("#cs").innerHTML=a.map(x=>`<div class="c case" onclick="openCase(${x.i})">${crate(x.i,x.l[0].img)}${x.name}<b>${fmt(x.p)}</b></div>`).join("")}
 function openCase(i){cur=cases.concat(s.own)[i];const l=list(cur);view(cur.name||cur[0],`<div id="reel"><div id="strip">${Array.from({length:9},()=>card(rnd(l))).join("")}</div></div>${chips(amounts.map(a=>"x"+a),"x"+many,"setMany")}<button class="main" id="spin" onclick="spin()">Открыть за ${fmt(cost(l)*many)}</button><div class="row"><button onclick="fast=!fast;this.classList.toggle('on')" class="${fast?"on":""}">Быстро</button><button onclick="go('cases')">Назад</button></div><div class="grid">${l.map(k=>card(k)).join("")}</div>`);$("#strip").style.transform=`translateX(${$("#reel").clientWidth/2-4*138-65}px)`}
@@ -116,13 +137,14 @@ function setMany(i){if(busy)return;many=amounts[i];document.querySelectorAll(".r
 function multi(){const l=list(cur),total=cost(l)*many,n=many;if(s.money<total)return play("lose");busy=true;s.money-=total;
 const wins=Array.from({length:n},()=>roll(l));wins.forEach(k=>{give(k);count("opens")});money();
 const d=document.createElement("div");d.className="over multi";
-d.innerHTML=wins.map(w=>`<div class="lane"><div>${Array.from({length:34},(x,i)=>{const k=i==28?w:roll(l);return`<img src="${k.img}" style="--r:${colors[k.t]}">`}).join("")}</div></div>`).join("")+`<button id="skip">Пропустить</button>`;
+const two=n>4,hh=two?96:118,ww=two?92:132;d.style.setProperty("--h",hh+"px");d.style.setProperty("--w",ww+"px");
+d.innerHTML=`<div class="scroll ${two?"two":""}">`+wins.map(w=>`<div class="lane"><div>${Array.from({length:34},(x,i)=>{const k=i==28?w:roll(l);return`<img src="${k.img}" style="--r:${colors[k.t]}">`}).join("")}</div></div>`).join("")+`</div><button id="skip">Пропустить</button>`;
 document.body.append(d);
 const time=fast?900:5000,strips=d.querySelectorAll(".lane div"),mid=d.querySelector(".lane").clientWidth/2;
-d.offsetWidth;strips.forEach((e,i)=>{e.style.transition=`transform ${time+i*120}ms cubic-bezier(.1,.7,.15,1)`;e.style.transform=`translateX(${mid-28*80-40}px)`});
+d.offsetWidth;strips.forEach((e,i)=>{e.style.transition=`transform ${time+i*120}ms cubic-bezier(.1,.7,.15,1)`;e.style.transform=`translateX(${mid-28*ww-ww/2}px)`});
 let gap=70,tick,over=false;const beat=()=>{play("tick");gap*=1.09;tick=setTimeout(beat,gap)};beat();
 const finish=()=>{if(over)return;over=true;busy=false;clearTimeout(tick);clearTimeout(end);play("win");const sum=wins.reduce((a,k)=>a+k.p,0);
-d.innerHTML=`<h2>Выпало на ${fmt(sum)}</h2><div class="grid">${[...wins].sort((a,b)=>b.p-a.p).map(k=>card(k)).join("")}</div><div class="row"><button id="keep">Забрать</button><button id="all">Продать всё</button></div>`;
+d.innerHTML=`<h2>Выпало на ${fmt(sum)}</h2><div class="scroll"><div class="grid">${[...wins].sort((a,b)=>b.p-a.p).map(k=>card(k)).join("")}</div></div><div class="row"><button id="keep">Забрать</button><button id="all">Продать всё</button></div>`;
 d.querySelector("#keep").onclick=()=>d.remove();
 d.querySelector("#all").onclick=()=>{s.inv.splice(-n);s.money+=sum;for(let i=0;i<n;i++)count("sells");money();play("coin");d.remove()}};
 const end=setTimeout(finish,time+n*120+300);d.querySelector("#skip").onclick=finish}
@@ -139,15 +161,17 @@ function setSub(i){sub=i?"col":"inv";pick=[];draw()}
 const chance=()=>pick.length&&target?Math.min(0.9,0.95*(by[s.inv[pick[0]]].p+extra)/target.p):0;
 function meter(){const d=chance()*100;$("#wheel").style.background=`conic-gradient(var(--a) ${d}%,var(--line) 0)`;$("#pc").textContent=d.toFixed(1)+"%";$("#ex").textContent=fmt(extra);$("#ub").disabled=!d}
 function aim(n){target=skins[n];draw();scrollTo(0,0)}
+const mults=[1.2,2,3,5,10,20];let mult=2,seek="";
+function setMult(i){mult=mults[i];draw()}
+function targets(){const k=by[s.inv[pick[0]]],q=seek.toLowerCase();$("#tg").innerHTML=skins.filter(x=>x.p>=k.p*mult&&x.name.toLowerCase().includes(q)).sort((a,b)=>a.p-b.p).slice(0,40).map(x=>card(x,`aim(${skins.indexOf(x)})`,x==target?"on":"")).join("")||'<div class="empty">Ничего не найдено. Выбери меньший икс.</div>'}
 function upgrade(){const p=chance();if(busy||!p||extra>s.money)return;busy=true;scrollTo(0,0);const k=by[s.inv[pick[0]]],r=Math.random(),win=r<p,t=target,back=(k.p+extra)*0.05;
 s.money-=extra;drop();count("ups");if(win){give(t);count("wins")}else s.money+=back;money();$("#ub").disabled=true;
-const end=(fast?360:1800)+r*360,x=(a,b)=>a+Math.random()*(b-a);
-const way=fast||!risky?[[0,0],[1,end]]:rnd([
-[[0,0],[.5,end-x(380,450)],[.62,end-x(330,370)],[.8,end+x(40,110)],[.93,end-x(15,40)],[1,end]],
-[[0,0],[.35,end-x(100,200)],[.5,end-x(90,100)],[.75,end+x(250,340)],[1,end]],
-[[0,0],[.55,end+x(100,180)],[.68,end+x(110,190)],[.86,end-x(30,80)],[1,end]]]);
-const time=fast?900:risky?8500:4000,t0=performance.now();let last=0;
-const step=now=>{const q=Math.min(1,(now-t0)/time),j=way.findIndex((w,i)=>i&&q<=w[0]),[q0,a0]=way[j-1],[q1,a1]=way[j],u=(q-q0)/(q1-q0),e=way.length==2?1-(1-u)**3:u*u*(3-2*u),a=a0+(a1-a0)*e,n=Math.floor(a/30);$("#pin").style.transform=`rotate(${a}deg)`;if(n!=last){last=n;play("tick")}if(q<1)return requestAnimationFrame(step);busy=false;
+const end=(fast?720:1800)+r*360,wild=risky&&!fast;
+const knots=Array.from({length:9},()=>wild?0.15+Math.random()**2*3:1),path=[0];
+for(let i=0;i<300;i++){const u=i/300*8,j=u|0,v=knots[j]+(knots[j+1]-knots[j])*(u-j);path.push(path[i]+v*(1-i/300)**(wild?1.6:1.2))}
+const swing=fast?0:-45,wind=fast?0:550,time=fast?900:wild?6000+Math.random()*3000:4500,pin=$("#pin"),t0=performance.now();let last=0,prev=0;
+const step=now=>{const e=now-t0;let a,q=0;if(e<wind){a=swing*Math.sin(e/wind*Math.PI/2)}else{q=Math.min(1,(e-wind)/time);const u=q*300,j=Math.min(299,u|0);a=swing+(end-swing)*(path[j]+(path[j+1]-path[j])*(u-j))/path[300]}
+pin.style.transform=`rotate(${a}deg)`;pin.style.filter=`blur(${wild&&q<1?Math.min(5,Math.abs(a-prev)/5):0}px)`;prev=a;const n=Math.floor(a/30);if(n!=last){last=n;play("tick")}if(q<1)return requestAnimationFrame(step);pin.style.filter="";busy=false;
 const b=$("#pc");b.style.color=win?"#4fd08a":"#ef5b5b";b.textContent=rnd(win?["Ура!","Круто!","Есть!"]:["Увы","Не беда","Мимо"]);if(win)show(t);else{play("lose");setTimeout(()=>play("coin"),600)}pick=[];target=null};requestAnimationFrame(step)}
 function sign(){const c=$("#sg"),x=c.getContext("2d");c.width=c.clientWidth*2;c.height=240;x.lineWidth=4;x.lineCap="round";x.strokeStyle="#1b2a6b";signed=0;let p;
 const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*2,(e.clientY-r.top)*2]};
@@ -163,11 +187,11 @@ const f=()=>{$("#res").innerHTML="";skins.filter(k=>k.name.toLowerCase().include
 $("#q").oninput=f;$("#ok").onclick=()=>{if(d.length<2)return play("lose");s.own.push({name:$("#cn").value.replace(/[<>&]/g,"")||"Мой кейс",items:d});save();go("cases")};f()}
 const tabs=[["cases","Кейсы","M3 8h18v12H3zM3 8l3-4h12l3 4M10 8v4h4V8"],["inv","Скины","M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],["up","Апгрейд","M12 20V5M6 11l6-6 6 6"],["con","Контракт","M6 3h9l4 4v14H6zM9 15c2-4 2 3 4 0l2 1"],["more","Ещё","M4 7h16M4 12h16M4 17h16"]];
 function draw(){$("#nav").innerHTML=tabs.map(t=>`<button class="${t[0]==tab?"on":""}" onclick="go('${t[0]}')"><svg viewBox="0 0 24 24"><path d="${t[2]}"/></svg>${t[1]}</button>`).join("");
-if(tab=="cases"){view("Кейсы",`<div class="bonus"><div><h1>Бонус дня</h1>$200 раз в сутки</div><button onclick="daily()">${s.day==new Date().toDateString()?"Получен":"Забрать"}</button></div><div class="row"><input placeholder="Поиск кейса" value="${find}" oninput="find=this.value.toLowerCase();cards()"></div>${chips(cats,cat,"setCat")}${chips(sorts,sorts[order],"setOrder")}<div class="grid" id="cs"></div><button class="main" onclick="builder()">Собрать свой кейс</button>`);cards()}
+if(tab=="cases"){view("Кейсы",`<div class="bonus"><div><h1>Бонус дня</h1>$200 раз в сутки</div><button onclick="daily()">${s.day==new Date().toDateString()?"Получен":"Забрать"}</button></div><div class="row"><input placeholder="Поиск кейса" value="${find}" oninput="find=this.value.toLowerCase();cards()"></div>${tiles(cats,cat,"setCat","cats")}${tiles(["По порядку","Дешевле","Дороже"],["По порядку","Дешевле","Дороже"][order],"setOrder")}<div class="grid" id="cs"></div><button class="main" onclick="builder()">Собрать свой кейс</button>`);cards()}
 if(tab=="inv")view("Скины",chips(["Инвентарь","Коллекция"],sub=="inv"?"Инвентарь":"Коллекция","setSub")+(sub=="inv"?`<div class="row"><button onclick="pick=s.inv.map((n,i)=>i);draw()">Выбрать все</button><button onclick="sell()">Продать</button></div><div class="grid">${grid()}</div>`:`Собрано ${s.seen.length} из ${skins.length}<div class="grid">${s.seen.map(n=>by[n]).filter(Boolean).sort((a,b)=>b.p-a.p).map(k=>`<div class="ped" style="--r:${colors[k.t]}55"><img src="${k.img}"><div></div>${k.name}</div>`).join("")}</div>`));
-if(tab=="up"){const k=pick.length&&by[s.inv[pick[0]]];view("Апгрейд",`<div class="grid">${k?card(k,"pick=[];target=null;draw()"):'<div class="c">Твой скин</div>'}${target?card(target):'<div class="c">Цель</div>'}</div><div id="wheel"><i id="pin"></i><b id="pc"></b></div>Из баланса: <span id="ex"></span><input type="range" max="${s.money}" step="0.01" value="${extra}" oninput="extra=+this.value;meter()"><button class="main" id="ub" onclick="upgrade()">Апгрейд</button><div class="row"><button onclick="risky=!risky;this.textContent=risky?'Азартный':'Ровный'">${risky?"Азартный":"Ровный"}</button><button class="${fast?"on":""}" onclick="fast=!fast;this.classList.toggle('on')">Быстро</button></div><h2>${k?"Выбери цель":"Выбери свой скин"}</h2><div class="grid">${k?skins.filter(x=>x.p>k.p*1.2).sort((a,b)=>a.p-b.p).filter((x,i,a)=>i%Math.ceil(a.length/40)==0).map(x=>card(x,`aim(${skins.indexOf(x)})`)).join(""):grid()}</div>`);meter()}
+if(tab=="up"){const k=pick.length&&by[s.inv[pick[0]]];view("Апгрейд",`<div class="grid">${k?card(k,"pick=[];target=null;draw()"):'<div class="c">Твой скин</div>'}${target?card(target):'<div class="c">Цель</div>'}</div><div id="wheel"><i id="pin"></i><b id="pc"></b></div>Из баланса: <span id="ex"></span><input type="range" max="${s.money}" step="0.01" value="${extra}" oninput="extra=+this.value;meter()"><button class="main" id="ub" onclick="upgrade()">Апгрейд</button><div class="row"><button onclick="risky=!risky;this.textContent=risky?'Азартный':'Предсказуемый'">${risky?"Азартный":"Предсказуемый"}</button><button class="${fast?"on":""}" onclick="fast=!fast;this.classList.toggle('on')">Быстро</button></div><h2>${k?"Выбери цель":"Выбери свой скин"}</h2>${k?tiles(mults.map(x=>"x"+x),"x"+mult,"setMult")+`<input placeholder="Поиск цели" value="${seek}" oninput="seek=this.value;targets()">`:""}<div class="grid" id="tg">${k?"":grid()}</div>`);if(k)targets();meter()}
 if(tab=="con"){view("Контракт",`<h2>Договор обмена</h2>Положи от 3 до 10 любых скинов. Выпадет один: может оказаться дешёвым, а может стоить до 4 раз дороже вклада. Выбрано: <span id="cnt">${pick.length}</span><h2>Подпись</h2><canvas id="sg"></canvas><div class="row"><button onclick="sign()">Стереть</button></div><button class="main" onclick="contract()">Подписать и обменять</button><div class="grid">${grid()}</div>`);sign()}
-if(tab=="more")view("Ещё",`<h2>Задания</h2>${tasks.map((t,i)=>{const n=Math.min(s.stat[t[0]]||0,t[1]),d=s.done.includes(i);return`<div class="row"><button style="text-align:left" ${d||n<t[1]?"disabled":""} onclick="claim(${i})">${t[3]} (${n}/${t[1]}) ${d?"готово":"+$"+t[2]}</button></div>`}).join("")}<h2>Оформление</h2><div class="row">${[["graphite","Графит"],["ivory","Слоновая кость"],["emerald","Изумруд"],["glass","Стекло"]].map(x=>`<button class="${s.look==x[0]?"on":""}" onclick="set('look','${x[0]}')">${x[1]}</button>`).join("")}</div><h2>Звук</h2><div class="row">${[["bubble","Пузыри"],["drop","Капли"],["soft","Мягкий"],["off","Выкл"]].map(x=>`<button class="${s.pack==x[0]?"on":""}" onclick="set('pack','${x[0]}');play('win')">${x[1]}</button>`).join("")}</div><h2>Веса шансов</h2>${rn.map((n,i)=>`<div class="row" style="align-items:center;color:${colors[i]}"><span style="flex:1">${n}</span><input type="number" min="0" style="width:90px" value="${s.odds[i]}" onchange="s.odds[${i}]=Math.max(0,+this.value||0);save()"></div>`).join("")}<div class="row"><button onclick="s.own=[];save()">Удалить мои кейсы</button></div>`)}
+if(tab=="more")view("Ещё",`<h2>Задания</h2>${tasks.map((t,i)=>{const n=Math.min(s.stat[t[0]]||0,t[1]),d=s.done.includes(i);return`<div class="row"><button style="text-align:left" ${d||n<t[1]?"disabled":""} onclick="claim(${i})">${t[3]} (${n}/${t[1]}) ${d?"готово":"+$"+t[2]}</button></div>`}).join("")}<h2>Оформление</h2><div class="row">${[["graphite","Графит"],["ivory","Слоновая кость"],["emerald","Изумруд"],["glass","Стекло"]].map(x=>`<button class="${s.look==x[0]?"on":""}" onclick="set('look','${x[0]}')">${x[1]}</button>`).join("")}</div><h2>Звук</h2><div class="row">${[["slot","Слот"],["modern","Кейс-сайт"],["bubble","Пузыри"],["drop","Капли"],["soft","Мягкий"],["off","Выкл"]].map(x=>`<button class="${s.pack==x[0]?"on":""}" onclick="set('pack','${x[0]}');play('win')">${x[1]}</button>`).join("")}</div><h2>Веса шансов</h2>${rn.map((n,i)=>`<div class="row" style="align-items:center;color:${colors[i]}"><span style="flex:1">${n}</span><input type="number" min="0" style="width:90px" value="${s.odds[i]}" onchange="s.odds[${i}]=Math.max(0,+this.value||0);save()"></div>`).join("")}<div class="row"><button onclick="s.own=[];save()">Удалить мои кейсы</button></div>`)}
 const tiers={"Consumer Grade":0,"Industrial Grade":0,"Mil-Spec Grade":1,"Restricted":2,"Classified":3},base=[0.1,0.5,3,15,80,400];
 const rates=[["Butterfly",2.6],["Karambit",2.3],["M9 Bayonet",2],["Talon",1.5],["Skeleton",1.4],["Bayonet",1.3],["Gut Knife|Shadow Daggers|Navaja|Falchion|Bowie",0.55],["Sport Gloves|Specialist",1.3],["Bloodhound|Broken Fang|Hydra",0.55],
 ["Dragon Lore|Howl|Wild Lotus|Gungnir",25],["Medusa|Fire Serpent|The Prince",8],["Printstream|Asiimov|Neo-Noir|Hyper Beast|Vulcan",1.8],["Fade|Doppler|Tiger Tooth|Lore|Crimson Web|Slaughter",1.8],["Safari Mesh|Boreal Forest|Urban Masked|Forest DDPAT|Scorched|Stained",0.5]];
