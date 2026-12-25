@@ -341,7 +341,7 @@ const edge=()=>Math.random()<.5?[R(-w/2,w/2),Math.random()<.5?-h/2:h/2]:[Math.ra
 const frame=now=>{x.clearRect(0,0,W,H);x.globalCompositeOperation="lighter";x.lineCap=x.lineJoin="round";
 if(!blast){const sec=Math.max(0,now-t0)/1000,q=Math.min(1,sec/1.9),phase=6.283*(2.5*sec+2.2*sec**3),angle=Math.sin(phase)*(.025+q*q*.19);if(hot.classList.contains("shake"))hot.style.transform=`translateX(${Math.cos(phase)*q*q*7}px) rotate(${angle}rad) scale(${1.03+q*q*.15})`;
 if(now-made>55){made=now;bolts=Array.from({length:3+(q*5|0)},()=>{const a=edge(),b=edge(),main=zig(a,b,34),fork=main[main.length/2|0];return[main,zig(fork,[fork[0]+R(-55,55),fork[1]+R(-55,55)],16)]})}
-x.save();x.translate(cx,cy);x.rotate(angle);x.scale(1.03+q*q*.15,1.03+q*q*.15);x.shadowColor="#39a7ff";x.shadowBlur=18;bolts.forEach(([main,fork])=>{line(main,4,"#2f8dff88");line(main,1.6,"#eaffff");line(fork,1,"#9fdcff")});
+x.save();const o=$("#stage").getBoundingClientRect();x.beginPath();x.roundRect?x.roundRect(o.x-box.x,o.y-box.y,o.width,o.height,16):x.rect(o.x-box.x,o.y-box.y,o.width,o.height);x.clip();x.translate(cx,cy);x.rotate(angle);x.scale(1.03+q*q*.15,1.03+q*q*.15);x.shadowColor="#39a7ff";x.shadowBlur=18;bolts.forEach(([main,fork])=>{line(main,4,"#2f8dff88");line(main,1.6,"#eaffff");line(fork,1,"#9fdcff")});
 for(let i=0;i<14*q;i++){const [u,v]=edge();line([[u,v],[u*R(1.1,1.35),v*R(1.05,1.25)]],1.5,"#bfe8ff")}x.restore()}
 else{const t=Math.max(0,now-blast)/1500;if(t>=1)return cv.remove();const fade=(1-t)**2,far=60+t**.5*Math.max(W,H)*.75;
 const g=x.createRadialGradient(bx,by,0,bx,by,far);g.addColorStop(0,`rgba(255,250,220,${fade})`);g.addColorStop(.25,`rgba(255,190,60,${fade*.55})`);g.addColorStop(1,"rgba(255,120,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
