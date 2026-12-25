@@ -81,7 +81,8 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .fly{position:fixed;z-index:40;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f0b429 55%,#9a6a00);box-shadow:0 0 8px #ffd76a;pointer-events:none}
 #strip .c.shake{transition:none;box-shadow:inset 0 0 34px var(--r);border-color:var(--r)}
 .fx{position:fixed;left:0;top:-120px;width:100vw;height:calc(100vh + 240px);z-index:15;pointer-events:none;background:none;border-radius:0}
-#reel.mega,#opener #reel.mega{overflow:visible;-webkit-mask-image:none;mask-image:none;clip-path:inset(-120px 0)}
+#opener #reel.mega{padding-block:64px;top:30px}#opener #reel.mega:after{top:50px;bottom:50px}
+html,body{overflow-x:clip}
 </style></head><body>
 <header><button id="back" onclick="go('cases')" hidden>‹</button><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -338,7 +339,7 @@ const zig=(a,b,jag)=>{let pts=[a,b];for(let d=jag;d>2;d/=2)pts=pts.flatMap((p,i)
 const line=(pts,width,col)=>{x.strokeStyle=col;x.lineWidth=width;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke()};
 const edge=()=>Math.random()<.5?[R(-w/2,w/2),Math.random()<.5?-h/2:h/2]:[Math.random()<.5?-w/2:w/2,R(-h/2,h/2)];
 const frame=now=>{x.clearRect(0,0,W,H);x.globalCompositeOperation="lighter";x.lineCap=x.lineJoin="round";
-if(!blast){const sec=Math.max(0,now-t0)/1000,q=Math.min(1,sec/1.9),phase=6.283*(2.5*sec+2.2*sec**3),angle=Math.sin(phase)*(.025+q*q*.19);hot.style.transform=`translateX(${Math.cos(phase)*q*q*7}px) rotate(${angle}rad) scale(${1.03+q*q*.15})`;
+if(!blast){const sec=Math.max(0,now-t0)/1000,q=Math.min(1,sec/1.9),phase=6.283*(2.5*sec+2.2*sec**3),angle=Math.sin(phase)*(.025+q*q*.19);if(hot.classList.contains("shake"))hot.style.transform=`translateX(${Math.cos(phase)*q*q*7}px) rotate(${angle}rad) scale(${1.03+q*q*.15})`;
 if(now-made>55){made=now;bolts=Array.from({length:3+(q*5|0)},()=>{const a=edge(),b=edge(),main=zig(a,b,34),fork=main[main.length/2|0];return[main,zig(fork,[fork[0]+R(-55,55),fork[1]+R(-55,55)],16)]})}
 x.save();x.translate(cx,cy);x.rotate(angle);x.scale(1.03+q*q*.15,1.03+q*q*.15);x.shadowColor="#39a7ff";x.shadowBlur=18;bolts.forEach(([main,fork])=>{line(main,4,"#2f8dff88");line(main,1.6,"#eaffff");line(fork,1,"#9fdcff")});
 for(let i=0;i<14*q;i++){const [u,v]=edge();line([[u,v],[u*R(1.1,1.35),v*R(1.05,1.25)]],1.5,"#bfe8ff")}x.restore()}
