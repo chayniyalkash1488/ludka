@@ -79,10 +79,9 @@ body:before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-
 .acts{width:100%}
 #pc small{display:block;font-size:15px;color:#ffd76a;margin-top:4px;animation:in .5s}
 .fly{position:fixed;z-index:40;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f0b429 55%,#9a6a00);box-shadow:0 0 8px #ffd76a;pointer-events:none}
-#strip .c.shake{animation:shake .32s ease-in-out infinite;box-shadow:inset 0 0 34px var(--r);border-color:var(--r)}
-@keyframes shake{0%,100%{transform:rotate(-5deg) scale(1.03)}50%{transform:rotate(5deg) scale(1.03)}}
-.flash{position:fixed;inset:0;z-index:15;pointer-events:none;background:radial-gradient(circle,#fff 0,#ffd76a99 30%,transparent 70%);animation:flash .9s ease-out forwards}
-@keyframes flash{from{opacity:1;transform:scale(.3)}to{opacity:0;transform:scale(1.8)}}
+#strip .c.shake{transition:none;box-shadow:inset 0 0 34px var(--r);border-color:var(--r)}
+.fx{position:fixed;left:0;top:-120px;width:100vw;height:calc(100vh + 240px);z-index:15;pointer-events:none;background:none;border-radius:0}
+#reel.mega,#opener #reel.mega{overflow:visible;-webkit-mask-image:none;mask-image:none;clip-path:inset(-120px 0)}
 </style></head><body>
 <header><button id="back" onclick="go('cases')" hidden>‹</button><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -122,7 +121,7 @@ function openSound(){noise(3200,0,0.025,1.5);tone(210,0,0.05,0.16,90);noise(1900
 function sweep(at,len,from,peak,to,vol){const t=ac.currentTime+at,buf=ac.createBuffer(1,ac.sampleRate*len|0,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
 const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=buf;f.type="bandpass";f.Q.value=1.3;f.frequency.setValueAtTime(from,t);f.frequency.exponentialRampToValueAtTime(peak,t+len*.65);f.frequency.exponentialRampToValueAtTime(to,t+len);
 g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.65);g.gain.exponentialRampToValueAtTime(.001,t+len);n.connect(f).connect(g).connect(ac.destination);if(verb)g.connect(verb);n.start(t)}
-function riser(){sweep(0,1.55,90,850,500,1.1);tone(46,0,1.5,.16,110);tone(92,.3,1.2,.07,220,"triangle")}
+function riser(){sweep(0,2.15,80,900,650,1.1);tone(46,0,2.1,.16,120);tone(92,.5,1.6,.08,250,"triangle")}
 function megaHit(){sweep(0,.7,900,500,90,1.6);tone(90,.12,1.1,.55,30);noise(240,.12,.45,2);for(const bus of[null,verb]){out=bus;[131,196,262,330,392].forEach((f,i)=>{tone(f,.14+i*.015,1.8,.09,0,"triangle");tone(f*1.004,.14,1.6,.04)});[1047,1319,1568,2093].forEach((f,i)=>tone(f,.3+i*.08,1,.022))}out=null}
 function play(k){if(s.pack=="off")return;if((k=="open"||k=="thud"||k=="snap"||k=="latch")&&!ac)return;
 if(k=="latch"){noise(3800,0,0.018,1.5);noise(1400,0.045,0.03,1.3);tone(620,0,0.045,0.12,240);return}
@@ -333,16 +332,37 @@ d.innerHTML=`<h2>Выпало на ${fmt(sum)}</h2><div class="scroll"><div clas
 d.querySelector("#keep").onclick=()=>d.remove();
 d.querySelector("#all").onclick=()=>{s.inv.splice(-n);s.money+=sum;for(let i=0;i<n;i++)count("sells");money();play("coin");d.remove()}};
 const end=setTimeout(()=>{if(over)return;strips.forEach(e=>{e.style.transition="transform .6s cubic-bezier(.3,1.9,.45,1)";e.style.transform=`translateX(${mid-28*ww-ww/2}px)`});play("latch");setTimeout(finish,fast?550:1000)},time+n*120+80);d.querySelector("#skip").onclick=finish}
+function megaFx(hot){const cv=document.createElement("canvas");cv.className="fx";document.body.append(cv);const box=cv.getBoundingClientRect(),W=box.width,H=box.height,dpr=Math.min(2,devicePixelRatio),x=cv.getContext("2d");cv.width=W*dpr;cv.height=H*dpr;x.scale(dpr,dpr);
+const mid=el=>{const r=el.getBoundingClientRect();return[r.x+r.width/2-box.x,r.y+r.height/2-box.y]},[cx,cy]=mid(hot),w=hot.offsetWidth,h=hot.offsetHeight,color=hot.style.getPropertyValue("--r")||"#ffd700",R=(a,b)=>a+Math.random()*(b-a),t0=performance.now();let bolts=[],made=0,blast=0,sparks=[],bx=0,by=0;
+const zig=(a,b,jag)=>{let pts=[a,b];for(let d=jag;d>2;d/=2)pts=pts.flatMap((p,i)=>{if(!i)return[p];const q=pts[i-1];return[[(p[0]+q[0])/2+R(-d,d),(p[1]+q[1])/2+R(-d,d)],p]});return pts};
+const line=(pts,width,col)=>{x.strokeStyle=col;x.lineWidth=width;x.beginPath();pts.forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.stroke()};
+const edge=()=>Math.random()<.5?[R(-w/2,w/2),Math.random()<.5?-h/2:h/2]:[Math.random()<.5?-w/2:w/2,R(-h/2,h/2)];
+const frame=now=>{x.clearRect(0,0,W,H);x.globalCompositeOperation="lighter";x.lineCap=x.lineJoin="round";
+if(!blast){const sec=Math.max(0,now-t0)/1000,q=Math.min(1,sec/1.9),phase=6.283*(2.5*sec+2.2*sec**3),angle=Math.sin(phase)*(.025+q*q*.19);hot.style.transform=`translateX(${Math.cos(phase)*q*q*7}px) rotate(${angle}rad) scale(${1.03+q*q*.15})`;
+if(now-made>55){made=now;bolts=Array.from({length:3+(q*5|0)},()=>{const a=edge(),b=edge(),main=zig(a,b,34),fork=main[main.length/2|0];return[main,zig(fork,[fork[0]+R(-55,55),fork[1]+R(-55,55)],16)]})}
+x.save();x.translate(cx,cy);x.rotate(angle);x.scale(1.03+q*q*.15,1.03+q*q*.15);x.shadowColor="#39a7ff";x.shadowBlur=18;bolts.forEach(([main,fork])=>{line(main,4,"#2f8dff88");line(main,1.6,"#eaffff");line(fork,1,"#9fdcff")});
+for(let i=0;i<14*q;i++){const [u,v]=edge();line([[u,v],[u*R(1.1,1.35),v*R(1.05,1.25)]],1.5,"#bfe8ff")}x.restore()}
+else{const t=Math.max(0,now-blast)/1500;if(t>=1)return cv.remove();const fade=(1-t)**2,far=60+t**.5*Math.max(W,H)*.75;
+const g=x.createRadialGradient(bx,by,0,bx,by,far);g.addColorStop(0,`rgba(255,250,220,${fade})`);g.addColorStop(.25,`rgba(255,190,60,${fade*.55})`);g.addColorStop(1,"rgba(255,120,0,0)");x.fillStyle=g;x.fillRect(0,0,W,H);
+x.save();x.translate(bx,by);x.rotate(t*.6);const beam=x.createRadialGradient(0,0,20,0,0,far);beam.addColorStop(0,`rgba(255,230,150,${fade*.7})`);beam.addColorStop(1,"rgba(255,200,80,0)");x.fillStyle=beam;for(let i=0;i<18;i++){const a=i*.349,s=i%2?.05:.11;x.beginPath();x.moveTo(0,0);x.arc(0,0,far,a-s,a+s);x.fill()}x.restore();
+for(const lag of[0,.12,.26]){const k=t-lag;if(k<=0)continue;x.strokeStyle=color;x.globalAlpha=Math.max(0,1-k*1.6);x.lineWidth=14*(1-k)+1;x.beginPath();x.arc(bx,by,k**.6*W*.95,0,7);x.stroke();x.globalAlpha=1}
+for(const p of sparks){p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.vx*=.975;p.vy*=.975;x.globalAlpha=Math.max(0,1-t*p.life);line([[p.x,p.y],[p.x-p.vx*2.6,p.y-p.vy*2.6]],p.size,p.c)}x.globalAlpha=1}
+requestAnimationFrame(frame)};requestAnimationFrame(frame);
+return{boom(){blast=performance.now();[bx,by]=mid($("#reel"));sparks=Array.from({length:170},()=>{const a=R(0,6.283),v=R(3,20);return{x:bx,y:by,vx:Math.cos(a)*v,vy:Math.sin(a)*v-2,size:R(1,4),life:R(.8,1.4),c:["#fff6c8","#ffd24a","#ff8a2a",color][Math.random()*4|0]}})}}}
 function reels(){const l=list(cur),p=cost(l);if(busy)return;if(many>1)return multi();if(s.money<p)return play("lose");busy=true;s.money-=p;const base=roll(l),top=[...l].sort((a,b)=>b.p-a.p).slice(0,3).filter(k=>k.p>p*2),mega=base.p<p&&top.length>0&&Math.random()*100<(s.mega??2),win=mega?wear(rnd(top)):base;give(win);count("opens");money();
 const st=$("#strip");st.style.transition="";st.innerHTML=Array.from({length:45},(x,n)=>card(n==40?base:n==41&&mega?win:roll(l))).join("");
 const mid=()=>st.children[40].offsetLeft+st.children[40].offsetWidth/2-$("#reel").clientWidth/2,end=mid()+Math.random()*120-60,time=fast?900:6000,t0=performance.now();let last=0;
 let mag=0;const step=now=>{if(!mag){const q=rush?1:Math.min(1,(now-t0)/time),x=end*(1-(1-q)**4),n=x/138|0;st.style.transform=`translateX(${-x}px)`;if(n!=last){last=n;play("tick")}if(q<1)return requestAnimationFrame(step);
 mag=now;st.style.transition=rush?"":"transform .6s cubic-bezier(.3,1.9,.45,1)";st.style.transform=`translateX(${-mid()}px)`;st.children[40].classList.add("won");if(!rush)play("latch")}
 if(rush)st.style.transition="";
-if(!rush&&now-mag<(fast?550:1100))return requestAnimationFrame(step);const done=()=>{busy=false;$("#skip3")?.remove();show(win,mega||win.p>=p,true)};if(!mega)return done();
-const hot=st.children[41],jump=()=>{st.children[40].classList.remove("won");hot.classList.remove("shake");hot.classList.add("won");st.style.transform=`translateX(${-(hot.offsetLeft+hot.offsetWidth/2-$("#reel").clientWidth/2)}px)`};
-hot.classList.add("shake");play("riser");
-setTimeout(()=>{st.style.transition="transform .5s cubic-bezier(.6,-.7,.2,1.5)";jump();play("mega");const f=document.createElement("div");f.className="flash";document.body.append(f);setTimeout(()=>f.remove(),900);setTimeout(done,800)},1400)};requestAnimationFrame(step)}
+if(!rush&&now-mag<(fast?550:1100))return requestAnimationFrame(step);const done=()=>{$("#reel").classList.remove("mega");busy=false;$("#skip3")?.remove();show(win,mega||win.p>=p,true)};if(!mega)return done();
+const hot=st.children[41],jump=()=>{st.children[40].classList.remove("won");hot.classList.remove("shake");hot.style.transform="";hot.classList.add("won");st.style.transform=`translateX(${-(hot.offsetLeft+hot.offsetWidth/2-$("#reel").clientWidth/2)}px)`};
+hot.classList.add("shake");play("riser");$("#reel").classList.add("mega");const fx=megaFx(hot);
+setTimeout(()=>{st.style.transition="transform .22s cubic-bezier(.7,0,1,.5)";jump();
+setTimeout(()=>{play("mega");fx.boom();
+$("#opener").animate([0,-14,12,-9,7,-4,2,0].map((v,i)=>({transform:`translate(${v}px,${i%2?v/2:-v/2}px)`})),480);
+hot.animate([{transform:"scale(1.45)",filter:"brightness(3)"},{transform:"scale(.94)",filter:"brightness(1.4)",offset:.45},{transform:"scale(1.04)",filter:"brightness(1)"}],{duration:520,easing:"ease-out"});
+setTimeout(done,1300)},220)},1900)};requestAnimationFrame(step)}
 const owned=()=>s.inv.map((n,i)=>[by[n],i]).filter(x=>x[0]).sort((a,b)=>b[0].p-a[0].p);
 const grid=()=>owned().map(([k,i])=>card(k,`mark(${i},this)`,pick.includes(i)?"on":"")).join("")||'<div class="empty">Пока пусто. Открой кейс.</div>';
 function mark(i,el){if(tab=="up"){pick=[i];target=null;return draw()}if(pick.includes(i))pick=pick.filter(x=>x!=i);else{const t=by[s.inv[i]].t;if(tab=="con"&&(pick.length>9||0))return;pick.push(i)}el.classList.toggle("on");const c=$("#cnt");if(c)c.textContent=pick.length}
