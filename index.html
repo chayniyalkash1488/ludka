@@ -429,11 +429,11 @@ card.add(new THREE.Mesh(slab,new THREE.MeshBasicMaterial({color:0xd9a730})));
 const u={map:{value:front},msk:{value:mask},tilt:{value:new THREE.Vector2()},t:{value:0}};
 const face=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({uniforms:u,transparent:true,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
 fragmentShader:`uniform sampler2D map,msk;uniform vec2 tilt;uniform float t;varying vec2 v;float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;float m=texture2D(msk,v).a;float band=v.x+v.y*.7+tilt.x*1.6-tilt.y;
-vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)));rain=mix(vec3(1.,.82,.36),rain,.55);float k=mix(.34,.06,m);vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
-col=mix(col,col*rain*1.35,k*.5);col+=vec3(1.,.95,.8)*pow(max(0.,1.-abs(fract(band*.6)-.5)*5.),3.)*mix(.28,.09,m);
-for(int i=0;i<2;i++){float n=i==0?150.:46.;vec2 g=v*n;vec2 id=floor(g);float q=rnd(id+float(i)*7.);if(q>(i==0?.86:.93)){vec2 d=fract(g)-.5;float tw=pow(max(0.,sin(q*90.+tilt.x*22.+tilt.y*17.+t*2.2)),10.);
-float shape=i==0?smoothstep(.5,.05,length(d)):max(0.,1.-(abs(d.x*d.y)*90.+length(d)*2.));col+=(vec3(.7)+rain*.6)*tw*shape*mix(1.6,.55,m);}}
+void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;float band=v.x+v.y*.7+tilt.x*3.6-tilt.y*2.4;
+vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)));rain=mix(vec3(1.,.82,.36),rain,.55);float k=.44;vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
+col=mix(col,col*rain*1.35,k*.5);col+=vec3(1.,.95,.8)*pow(max(0.,1.-abs(fract(band*.6)-.5)*5.),3.)*.22;
+for(int i=0;i<2;i++){float n=i==0?340.:170.;vec2 g=v*n;vec2 id=floor(g);float q=rnd(id+float(i)*7.);if(q>(i==0?.6:.78)){vec2 d=fract(g)-.5;float tw=pow(max(0.,sin(q*90.+tilt.x*40.+tilt.y*32.+t*2.2)),10.);
+float shape=i==0?smoothstep(.5,.05,length(d)):max(0.,1.-(abs(d.x*d.y)*90.+length(d)*2.));col+=(vec3(.7)+rain*.6)*tw*shape*1.25;}}
 gl_FragColor=vec4(col,1.);}`}));face.position.z=.039;card.add(face);
 const rear=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({map:back,transparent:true,alphaTest:.5}));rear.position.z=-.039;rear.rotation.y=Math.PI;card.add(rear);scene.add(card);
 const cv=gl3.domElement;let rx=-.08,ry=intro?0:-.4,vx=0,vy=0,held=null,half=0,landed=!intro;const t0=performance.now();
