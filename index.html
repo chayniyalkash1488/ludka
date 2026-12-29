@@ -117,7 +117,8 @@ nav button:nth-child(2) svg{width:38px}nav button:nth-child(2) svg path{fill:cur
 .box3 .back{transform:rotateY(180deg) translateZ(9px);backface-visibility:hidden;background:repeating-radial-gradient(circle,#2a1c02 0 8px,#3b2905 8px 16px);border:6px solid #ffd75e;display:grid;place-items:center;font:700 26px Unbounded;color:#ffd75e}
 .box3 .holo{backface-visibility:hidden}.box3 .edge{background:#a8760f}
 .shadowcard{aspect-ratio:1;border-radius:9%;background:#050506;border:2px solid #2a2d35;display:grid;place-items:center;font:700 40px Unbounded;color:#2a2d35}
-.stage3{width:100%;position:relative}.card3d{display:block;width:100%;height:min(110vw,480px);background:none;border-radius:0;touch-action:none}.eggover h2,.eggover .row{animation:none}
+.stage3{width:100%;position:relative}.card3d{display:block;width:100%;background:none;border-radius:0;touch-action:none}.eggover h2,.eggover .row{animation:none}
+.holo em{position:absolute;top:5%;right:5%;z-index:3;font:700 6.5cqw Unbounded,sans-serif;font-style:normal;color:#fff;background:linear-gradient(#e8362c,#6d0b07);border:1px solid #ffe9a6;border-radius:99px;padding:1.5cqw 3cqw}.holo img{top:15%;height:69%}.egg-tile .holo em{font-size:6px}
 </style></head><body>
 <header><button id="back" onclick="go('cases')" hidden>‹</button><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -401,7 +402,7 @@ return{boom(){blast=performance.now();[bx,by]=mid($("#reel"));sparks=Array.from(
 function lucky(l,base,p){const top=[...l].sort((a,b)=>b.p-a.p).slice(0,3).filter(k=>k.p>p*2);return base.p<p&&top.length&&Math.random()*100<(s.mega??2)?wear(rnd(top)):null}
 let specks="";
 function sparkle(){if(specks)return specks;const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");for(let i=0;i<900;i++){x.fillStyle=`hsla(${Math.random()<.6?45:Math.random()*360},100%,${80+Math.random()*20}%,${Math.random()})`;const u=Math.random()*256,v=Math.random()*256,r=Math.random()<.04?3:.8;x.fillRect(u,v,r,r);if(r>1){x.fillRect(u-3,v+1,9,1);x.fillRect(u+1,v-3,1,9)}}return specks=c.toDataURL()}
-const holo=()=>`<div class="holo"><i></i><img src="egg.png"><s style="background-image:url(${sparkle()})"></s><u></u><b>ПОТУЖНАЯ</b></div>`;
+const holo=()=>`<div class="holo"><i></i><img src="egg.png"><s style="background-image:url(${sparkle()})"></s><u></u><em>ПОТУЖНАЯ</em><b>Дилдасик</b></div>`;
 const eggRoll=()=>Math.random()*100<(s.egg??1.488);
 let eggBuf;
 function loadEgg(){if(eggBuf!==undefined)return;eggBuf=null;if(!ac)ac=new AudioContext();fetch("egg.mp3").then(r=>r.arrayBuffer()).then(d=>ac.decodeAudioData(d,x=>eggBuf=x)).catch(()=>eggBuf=undefined)}
@@ -411,16 +412,23 @@ let gl3,voice,voiceGain;
 function hush(){if(!voice)return;const t=ac.currentTime;voiceGain.gain.cancelScheduledValues(t);voiceGain.gain.setValueAtTime(voiceGain.gain.value,t);voiceGain.gain.linearRampToValueAtTime(0.0001,t+.7);voice.stop(t+.75);voice=null}
 function say2(){if(!eggBuf||s.pack=="off")return;voice=ac.createBufferSource();voiceGain=ac.createGain();voice.buffer=eggBuf;voice.connect(voiceGain).connect(ac.destination);voice.start()}
 function faces(){const make=draw=>{const c=document.createElement("canvas");c.width=c.height=1024;const x=c.getContext("2d");draw(x);return new THREE.CanvasTexture(c)},round=(x,m,r)=>{x.beginPath();x.moveTo(m+r,m);for(const [a,b,d,e] of[[1024-m,m,1024-m,1024-m],[1024-m,1024-m,m,1024-m],[m,1024-m,m,m],[m,m,1024-m,m]])x.arcTo(a,b,d,e,r);x.closePath()};
-const w=eggImg.naturalWidth||342,hh=eggImg.naturalHeight||288,k=Math.min(920/w,760/hh),spot=x=>eggImg.complete&&x.drawImage(eggImg,512-w*k/2,860-hh*k,w*k,hh*k);
-const front=make(x=>{round(x,0,92);x.clip();const g=x.createLinearGradient(0,0,1024,1024);["#8a5d00","#ffd75e","#fff0b0","#c8901c","#ffe27a","#7a5200"].forEach((c,n)=>g.addColorStop(n/5,c));x.fillStyle=g;x.fillRect(0,0,1024,1024);
-x.strokeStyle="#ffffff30";x.lineWidth=3;for(let n=0;n<48;n++){x.beginPath();x.moveTo(512,470);x.lineTo(512+Math.cos(n*.1309)*900,470+Math.sin(n*.1309)*900);x.stroke()}
-x.shadowColor="#0009";x.shadowBlur=30;spot(x);x.shadowBlur=0;
-for(const [m,lw,c] of[[10,20,"#ffe9a6"],[36,26,"#8a5d08"],[58,8,"#fff0b0"]]){round(x,m,92-m/2);x.lineWidth=lw;x.strokeStyle=c;x.stroke()}
-x.fillStyle="#1a1204";x.beginPath();x.roundRect?x.roundRect(170,830,684,130,65):x.rect(170,830,684,130);x.fill();x.strokeStyle="#ffe9a6";x.lineWidth=5;x.stroke();x.fillStyle="#ffd75e";x.font="700 76px Unbounded,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("ПОТУЖНАЯ",512,898)});
+const w=eggImg.naturalWidth||342,hh=eggImg.naturalHeight||288,k=Math.min(850/w,660/hh),spot=x=>eggImg.complete&&x.drawImage(eggImg,512-w*k/2,860-hh*k,w*k,hh*k);
+const front=make(x=>{const box=(a,b,c,d,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+c,b,a+c,b+d,r);x.arcTo(a+c,b+d,a,b+d,r);x.arcTo(a,b+d,a,b,r);x.arcTo(a,b,a+c,b,r);x.closePath()},gold=(a,b)=>{const g=x.createLinearGradient(a,a,b,b);["#7a5200","#ffd75e","#fff5c4","#b97f10","#ffe27a","#7a5200"].forEach((c,n)=>g.addColorStop(n/5,c));return g},line=(c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.stroke()},text=(t,u,v,size,c)=>{x.font=`700 ${size}px Unbounded,sans-serif`;x.textAlign="center";x.textBaseline="middle";x.lineJoin="round";x.strokeStyle="#000c";x.lineWidth=size*.14;x.strokeText(t,u,v);x.fillStyle=c;x.fillText(t,u,v)};
+round(x,0,92);x.clip();x.fillStyle=gold(0,1024);x.fillRect(0,0,1024,1024);
+box(16,16,992,992,80);line("#fff3b8",10);box(34,34,956,956,66);line("#6b4705",14);
+x.save();box(70,70,884,760,44);x.clip();const sky=x.createRadialGradient(512,420,40,512,420,620);sky.addColorStop(0,"#ffe9a0");sky.addColorStop(.35,"#c88a14");sky.addColorStop(1,"#2a1602");x.fillStyle=sky;x.fillRect(70,70,884,760);
+x.fillStyle="#fff2";for(let n=0;n<24;n++){x.beginPath();x.moveTo(512,420);x.arc(512,420,800,n*.2618,n*.2618+.11);x.fill()}
+x.shadowColor="#000b";x.shadowBlur=36;if(eggImg.complete)x.drawImage(eggImg,512-w*k/2,832-hh*k,w*k,hh*k);x.restore();
+box(70,70,884,760,44);line(gold(70,954),22);box(84,84,856,732,32);line("#3a2600",5);
+box(130,790,764,140,34);x.fillStyle="#160e02";x.fill();line(gold(130,894),14);box(146,806,732,108,24);line("#ffe9a6aa",3);text("Дилдасик",512,862,78,"#ffe27a");
+text("★ ★ ★ ★ ★",512,968,36,"#fff3c0");
+box(590,48,386,100,28);const red=x.createLinearGradient(0,48,0,148);red.addColorStop(0,"#e8362c");red.addColorStop(1,"#6d0b07");x.fillStyle=red;x.fill();line(gold(590,976),10);text("ПОТУЖНАЯ",783,100,42,"#fff");
+x.beginPath();x.arc(138,138,84,0,7);x.fillStyle="#160e02";x.fill();line(gold(54,222),12);text("99",138,142,70,"#ffe27a");
+for(const [u,v] of[[46,512],[978,512],[46,978],[978,978]]){x.beginPath();x.moveTo(u,v-24);x.lineTo(u+18,v);x.lineTo(u,v+24);x.lineTo(u-18,v);x.closePath();x.fillStyle="#fff3b8";x.fill();line("#6b4705",4)}});
 const back=make(x=>{round(x,0,92);x.clip();x.fillStyle="#241802";x.fillRect(0,0,1024,1024);x.lineWidth=10;for(let r=40;r<760;r+=46){x.strokeStyle=r%92?"#6b4b0a":"#c8961f";x.beginPath();x.arc(512,512,r,0,7);x.stroke()}round(x,30,80);x.strokeStyle="#ffd75e";x.lineWidth=24;x.stroke();x.fillStyle="#ffd75e";x.font="700 120px Unbounded,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("DROP",512,512)});
 return[front,back,make(spot)]}
 function card3d(box,intro,land){if(!gl3){gl3=new THREE.WebGLRenderer({alpha:true,antialias:true});gl3.setPixelRatio(Math.min(2,devicePixelRatio));gl3.domElement.className="card3d"}
-box.append(gl3.domElement);const W=box.clientWidth,H=Math.min(W*1.1,480);gl3.setSize(W,H,false);
+box.append(gl3.domElement);const W=box.clientWidth,H=Math.min(W*1.1,480);gl3.setSize(W,H,false);gl3.domElement.style.height=H+"px";
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,W/H,.1,200);cam.position.z=Math.max(6.2,5.4*H/W);
 const card=new THREE.Group(),[front,back,mask]=faces(),sh=new THREE.Shape(),a=1.5,r=.27;
 sh.moveTo(-a+r,-a);sh.lineTo(a-r,-a);sh.quadraticCurveTo(a,-a,a,-a+r);sh.lineTo(a,a-r);sh.quadraticCurveTo(a,a,a-r,a);sh.lineTo(-a+r,a);sh.quadraticCurveTo(-a,a,-a,a-r);sh.lineTo(-a,-a+r);sh.quadraticCurveTo(-a,-a,-a+r,-a);
