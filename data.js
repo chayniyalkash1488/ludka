@@ -1,0 +1,34 @@
+const API="https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json";
+const colors=["#9ab4cc","#4b69ff","#8847ff","#d32ce6","#eb4b4b","#ffd700"];
+const cases=[
+["Неон","Темы","Neon|Hyper Beast|Fuel Injector"],["Драконы","Темы","Dragon|Fire Serpent"],["Самурай","Темы","Bushido|Samurai|Kumicho|Ronin|Sakura"],["Аниме","Персонажи","Neo-Noir|Temukau|Kawaii|Printstream"],["Звери","Персонажи","Tiger|Cobra|Shark|Wolf|Panther"],["Мифы","Персонажи","Medusa|Anubis|Poseidon|Howl|Oni"],["Природа","Темы","Jungle|Forest|Safari|Bamboo"],["Океан","Темы","Water|Abyss|Ocean|Aqua"],["Огонь","Темы","Inferno|Phoenix|Fire|Blaze"],["Asiimov","Темы","Asiimov"],
+["Эко","Раунды","^(Glock-18|USP-S|P250) "],["Форс","Раунды","^(Desert Eagle|Tec-9|MAC-10|MP9) "],["Фулл бай","Раунды","^(AK-47|M4A4|M4A1-S|AWP) "],["AK-47","Оружие","^AK-47 "],["AWP","Оружие","^AWP "],["Пистолеты","Оружие","^(Glock-18|USP-S|Desert Eagle|Five-SeveN) "],["ПП","Оружие","^(P90|MP7|MP9|UMP-45) "],["Ножи","Редкое","★ (Karambit|Butterfly|M9)"],["Перчатки","Редкое","Gloves \\||Wraps \\|"]];
+const pool=[["opens",5,30,"Открой 5 кейсов"],["opens",15,90,"Открой 15 кейсов"],["opens",30,200,"Открой 30 кейсов"],["ups",3,40,"Сделай 3 апгрейда"],["wins",2,70,"Выиграй 2 апгрейда"],["wins",5,180,"Выиграй 5 апгрейдов"],["cons",1,40,"Подпиши контракт"],["cons",3,110,"Подпиши 3 контракта"],["sells",10,30,"Продай 10 скинов"],["sells",30,90,"Продай 30 скинов"],["gold",1,150,"Выбей нож или перчатки"],["big",3,80,"Поймай салют 3 раза"],["big",8,220,"Поймай салют 8 раз"]];
+let tasks=[];
+let s=Object.assign({money:100,inv:[],seen:[],own:[],day:"",odds:[55,25,12,5,2,1]},JSON.parse(localStorage.drop||"{}"));
+s.stat=s.stat||{};
+s.done=s.done||[];
+s.look=s.look||"graphite";
+s.luck=s.luck||1;
+s.pack=["drop","soft","off","slot","modern"].includes(s.pack)?s.pack:"bubble";
+let skins=[],by={},tab="cases",sub="inv",pick=[],busy=false,fast=false,risky=true,target=null,extra=0,cat="Все",order=0,find="",cur,ac,signed=0;
+const $=q=>document.querySelector(q),fmt=v=>"$"+v.toFixed(2),save=()=>localStorage.drop=JSON.stringify(s),rnd=a=>a[Math.random()*a.length|0];
+const count=k=>{today();s.stat[k]=(s.stat[k]||0)+1;save()};
+let bang;
+document.addEventListener("pointerdown",loadSalute);
+let out=null,verb;
+document.addEventListener("click",e=>{if(e.target.closest("button,.c,.case,.ped"))play("tap")});
+const card=(k,click="",sel="")=>`<div class="c ${sel}" style="--r:${colors[k.t]}" onclick="${click}"><img src="${k.img}">${k.name}<b>${k.v?"≈ ":""}${fmt(k.p)}</b></div>`;
+const memo=new Map(),meta=new Map();
+let med;
+const spread=(a,n)=>a.length<=n?a:Array.from({length:n},(x,i)=>a[Math.round(i*(a.length-1)/(n-1))]);
+const cost=l=>+(chances(l).reduce((a,x,i)=>a+x*l[i].p,0)/0.93).toFixed(2);
+const plain=k=>k.name.replace("StatTrak™ ",k.t==5?"★ ":"");
+let shown="",listY=0;
+const tiles=(items,now,fn,cl="")=>`<div class="tiles ${cl}">${items.map((x,i)=>`<button class="${x==now?"on":""}" onclick="${fn}(${i})">${x}</button>`).join("")}</div>`;
+const chips=(items,now,fn)=>`<div class="row">${items.map((x,i)=>`<button class="${x==now?"on":""}" onclick="${fn}(${i})">${x}</button>`).join("")}</div>`;
+const cats=["Все","StatTrak","Фарм","Темы","Персонажи","Раунды","Оружие","Редкое","Премиум","Мои"];
+const hash=t=>[...t].reduce((a,c)=>(a*31+c.charCodeAt(0))%99991,7);
+let gl,done3={};
+const tier=p=>p<5?"#8fb4d8":p<20?"#4b69ff":p<60?"#8847ff":p<150?"#d32ce6":p<500?"#eb4b4b":"#ffd700";
+const themes={"Неон":["city",305,80,"⚡"],"Драконы":["lava",8,75,"🐉"],"Легенды":["temple",42,70,"🐲"],"Самурай":["dojo",355,65,"⚔️"],"Сакура":["dojo",335,60,"🌸"],"Аниме":["dojo",322,70,"🌸"],"Змеи":["forest",105,55,"🐍"],"Звери":["forest",30,70,"🐅"],"Хищники":["desert",35,65,"🦁"],"Мифы":["temple",225,50,"🔱"],"Короли":["vault",270,50,"👑"],"Природа":["forest",115,50,"🌿"],"Камуфляж":["forest",80,30,"🎯"],"Яд":["grave",90,75,"☣️"],"Океан":["ocean",195,70,"🌊"],"Огонь":["lava",20,85,"🔥"],"Демоны":["lava",350,75,"👹"],"Монстры":["grave",150,45,"🐙"],"Смерть":["grave",260,15,"💀"],"Кровь":["grave",355,80,"🩸"],"Лёд":["snow",200,65,"❄️"],"Пустыня":["desert",40,55,"🌵"],"Космос":["space",250,60,"🪐"],"Мрамор":["temple",210,15,"🏛️"],"Градиент":["city",285,75,"🌈"],"Ночь":["space",230,35,"🌙"],"Урбан":["city",210,12,"🏙️"],"Ретро":["city",28,55,"📼"],"Киберпанк":["city",180,80,"🤖"],"Asiimov":["space",24,85,"🚀"],"Золото":["vault",45,75,"💰"],"Эко":["hangar",50,40,"🪙"],"Форс":["hangar",160,40,"💥"],"Фулл бай":["vault",45,55,"🛡️"],"Птицы":["desert",12,70,"🦅"]};

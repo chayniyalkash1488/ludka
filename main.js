@@ -1,0 +1,42 @@
+const floors={forest:[100,35,18],snow:[205,30,62],desert:[36,45,40],ocean:[195,55,18],lava:[10,40,10],dojo:[22,40,20],city:[250,20,12],temple:[35,12,28],vault:[350,35,14],space:[240,25,12],hangar:[215,10,22],grave:[140,12,12]};
+const bg={};
+let live,act=null,rush=false;
+const back3=q=>1+2.4*(q-1)**3+1.4*(q-1)**2;
+const seeing=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting||!window.THREE)return;const i=e.target.dataset.n;e.target.style.backgroundImage=`url(${backdrop(i)})`;e.target.querySelector(".box").src=render(i);seeing.unobserve(e.target)}),{rootMargin:"200px"});
+const extraCases=[["Легенды","Темы","Dragon|Howl|Gungnir"],["Киберпанк","Темы","Cyber|Neural|Code|Digital"],["Кровь","Темы","Blood|Crimson|Red"],["Золото","Темы","Gold|Brass|Gilded"],["Лёд","Темы","Ice|Frost|Arctic|Winter|Snow"],["Пустыня","Темы","Desert |Sand|Dune|Sahara"],["Космос","Темы","Nebula|Cosmic|Space|Orbit|Moon|Star"],["Мрамор","Темы","Marble|Doppler"],["Градиент","Темы","Fade"],["Ночь","Темы","Night|Midnight|Black"],["Яд","Темы","Toxic|Acid|Poison|Venom|Radiation"],["Камуфляж","Темы","DDPAT|Camo|Mesh"],["Урбан","Темы","Urban|Concrete|Asphalt"],["Ретро","Темы","Vintage|Retro|Old|Classic"],["Смерть","Персонажи","Death|Skull|Bone|Reaper"],["Демоны","Персонажи","Demon|Devil|Hell"],["Короли","Персонажи","King|Queen|Emperor|Empress|Prince"],["Змеи","Персонажи","Serpent|Viper|Snake|Python"],["Птицы","Персонажи","Phoenix|Eagle|Crow|Hawk|Bird"],["Хищники","Персонажи","Beast|Predator|Leopard|Lion"],["Монстры","Персонажи","Monster|Kraken|Hydra|Zombie"],["Сакура","Темы","Sakura|Blossom|Flower|Lotus"]];
+const luxury=[["Миллионер",".",5000],["Император",".",1500],["Алмазный клинок","^★ (?!.*(Gloves|Wraps))",1000],["Бабочка и керамбит","^★ (Butterfly|Karambit)",1500],["Бархатные руки","Gloves \\||Wraps \\|",800],["Драгоценный AWP","^AWP ",200],["Царский AK","^AK-47 ",150],["Катовице","^Sticker",500]];
+const amounts=[1,2,3,5,10];
+let many=1;
+let holoTex,thumb="";
+const HOLO=`uniform sampler2D map,holo;uniform vec2 tilt;uniform float t;varying vec2 v;float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;vec4 h=texture2D(holo,v*.9+tilt*vec2(.53,.37));vec4 h2=texture2D(holo,v*.6-tilt.yx*vec2(.71,.59)+.37);float band=v.x+v.y*.7+(h.g-.5)*.55+(h2.g-.5)*.45+tilt.x*3.6-tilt.y*2.4;
+vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)+h2.b*.3));rain=mix(vec3(1.,.82,.36),rain,.55);float k=.36;vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
+col=mix(col,col*rain*1.35,k*.5);col+=vec3(1.,.95,.8)*pow(max(0.,1.-abs(fract(band*.6)-.5)*5.),3.)*.22;
+for(int i=0;i<2;i++){float n=i==0?340.:170.;vec2 g=v*n;vec2 id=floor(g);float q=rnd(id+float(i)*7.);if(q>(i==0?.6:.78)){vec2 d=fract(g)-.5;float tw=pow(max(0.,sin(q*90.+tilt.x*40.+tilt.y*32.+t*2.2)),10.);
+float shape=i==0?smoothstep(.5,.05,length(d)):max(0.,1.-(abs(d.x*d.y)*90.+length(d)*2.));col+=(vec3(.7)+rain*.6)*tw*shape*1.25;}}
+gl_FragColor=vec4(col,1.);}`;
+const holo=()=>`<div class="mini"><img src="${snapshot()}"></div>`;
+const eggRoll=()=>Math.random()*100<(s.egg??1.488);
+let eggBuf;
+document.addEventListener("pointerdown",loadEgg);
+const eggImg=new Image();
+eggImg.src="egg.png";
+let gl3,voice,voiceGain;
+const eggPage=()=>`<div style="margin-bottom:10px">${s.eggs?"Выбито: "+s.eggs+". Нажми на карточку, чтобы осмотреть.":"Пасхалка пока не найдена."}</div><div class="grid">${s.eggs?`<div onclick="inspect()">${holo()}</div>`:'<div class="shadowcard">?</div>'}</div>`;
+const owned=()=>s.inv.map((n,i)=>[by[n],i]).filter(x=>x[0]).sort((a,b)=>b[0].p-a[0].p);
+const grid=()=>owned().map(([k,i])=>card(k,`mark(${i},this)`,pick.includes(i)?"on":"")).join("")||'<div class="empty">Пока пусто. Открой кейс.</div>';
+const chance=()=>pick.length&&target?Math.min(0.9,0.95*(by[s.inv[pick[0]]].p+extra)/target.p):0;
+const mults=[1.2,2,3,5,10,20];
+let mult=2,seek="";
+const tabs=[["cases","Кейсы","M3 8h18v12H3zM3 8l3-4h12l3 4M10 8v4h4V8"],["inv","Скины","M1 9.5L11.5 8.2V12.3L8.5 12.8L2 16.5ZM12 8H27V12H12ZM13.5 7.4Q15 5.6 25 6.2V7.4ZM25.5 4.8H27.5V7.4H25.5ZM15 12.6H19L17.3 18.5L13.8 17.8ZM19.5 12.6H21.8Q21.5 15 19.3 14.8V14Q20.4 14 20.5 12.6ZM22.3 12.6H27.2Q27.8 17.5 33 20.3L29.8 23.5Q23.5 19.5 22.3 12.6ZM27.6 8.6H35.5V11.8H27.6ZM27.6 6.2H35V7.9H27.6ZM35.8 8.8H47V10.3H35.8ZM42.3 8.8L43.2 4.8H44.6L45 8.8Z","0 2 48 23"],["up","Апгрейд","M12 20V5M6 11l6-6 6 6"],["con","Контракт","M6 3h9l4 4v14H6zM9 15c2-4 2 3 4 0l2 1"],["more","Ещё","M4 7h16M4 12h16M4 17h16"]];
+const tiers={"Consumer Grade":0,"Industrial Grade":0,"Mil-Spec Grade":1,"Restricted":2,"Classified":3},base=[0.1,0.5,3,15,80,400];
+const rates=[["Butterfly",2.6],["Karambit",2.3],["M9 Bayonet",2],["Talon",1.5],["Skeleton",1.4],["Bayonet",1.3],["Gut Knife|Shadow Daggers|Navaja|Falchion|Bowie",0.55],["Sport Gloves|Specialist",1.3],["Bloodhound|Broken Fang|Hydra",0.55],
+["Dragon Lore|Howl|Wild Lotus|Gungnir",25],["Medusa|Fire Serpent|The Prince",8],["Printstream|Asiimov|Neo-Noir|Hyper Beast|Vulcan",1.8],["Fade|Doppler|Tiger Tooth|Lore|Crimson Web|Slaughter",1.8],["Safari Mesh|Boreal Forest|Urban Masked|Forest DDPAT|Scorched|Stained",0.5]];
+const rate=n=>rates.reduce((a,[re,k])=>new RegExp(re).test(n)?a*k:a,1);
+const WEAR=["FN","MW","FT","WW","BS"],SHARE=[.12,.22,.36,.16,.14];
+let vars=[],stBase=[];
+let loading=false;
+document.documentElement.className=s.look;
+navigator.storage?.persist?.();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+load();
