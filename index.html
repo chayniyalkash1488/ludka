@@ -119,6 +119,7 @@ nav button:nth-child(2) svg{width:38px}nav button:nth-child(2) svg path{fill:cur
 .shadowcard{aspect-ratio:1;border-radius:9%;background:#050506;border:2px solid #2a2d35;display:grid;place-items:center;font:700 40px Unbounded;color:#2a2d35}
 .stage3{width:100%;position:relative}.card3d{display:block;width:100%;background:none;border-radius:0;touch-action:none}.eggover h2,.eggover .row{animation:none}
 .holo em{position:absolute;top:5%;right:5%;z-index:3;font:700 6.5cqw Unbounded,sans-serif;font-style:normal;color:#fff;background:linear-gradient(#e8362c,#6d0b07);border:1px solid #ffe9a6;border-radius:99px;padding:1.5cqw 3cqw}.holo img{top:15%;height:69%}.egg-tile .holo em{font-size:6px}
+.mini{aspect-ratio:1;border-radius:9%;box-shadow:0 0 22px #ffcc4488;width:100%}.mini img{display:block;width:100%;height:100%}
 </style></head><body>
 <header><button id="back" onclick="go('cases')" hidden>‹</button><h1 id="title"></h1><button id="money" class="num" onclick="pay()"></button></header>
 <main id="m">Загрузка скинов…</main><nav id="nav"></nav>
@@ -402,7 +403,22 @@ return{boom(){blast=performance.now();[bx,by]=mid($("#reel"));sparks=Array.from(
 function lucky(l,base,p){const top=[...l].sort((a,b)=>b.p-a.p).slice(0,3).filter(k=>k.p>p*2);return base.p<p&&top.length&&Math.random()*100<(s.mega??2)?wear(rnd(top)):null}
 let specks="";
 function sparkle(){if(specks)return specks;const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");for(let i=0;i<900;i++){x.fillStyle=`hsla(${Math.random()<.6?45:Math.random()*360},100%,${80+Math.random()*20}%,${Math.random()})`;const u=Math.random()*256,v=Math.random()*256,r=Math.random()<.04?3:.8;x.fillRect(u,v,r,r);if(r>1){x.fillRect(u-3,v+1,9,1);x.fillRect(u+1,v-3,1,9)}}return specks=c.toDataURL()}
-const holo=()=>`<div class="holo"><i></i><img src="egg.png"><s style="background-image:url(${sparkle()})"></s><u></u><em>ПОТУЖНАЯ</em><b>Дилдасик</b></div>`;
+let holoTex,thumb="";
+const HOLO=`uniform sampler2D map,holo;uniform vec2 tilt;uniform float t;varying vec2 v;float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;vec4 h=texture2D(holo,v);float band=v.x+v.y*.7+(h.g-.5)*.42+tilt.x*3.6-tilt.y*2.4;
+vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)+h.b*.22));rain=mix(vec3(1.,.82,.36),rain,.55);float k=.36;vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
+col=mix(col,col*rain*1.35,k*.5);col+=vec3(1.,.95,.8)*pow(max(0.,1.-abs(fract(band*.6)-.5)*5.),3.)*.22;
+for(int i=0;i<2;i++){float n=i==0?340.:170.;vec2 g=v*n;vec2 id=floor(g);float q=rnd(id+float(i)*7.);if(q>(i==0?.6:.78)){vec2 d=fract(g)-.5;float tw=pow(max(0.,sin(q*90.+tilt.x*40.+tilt.y*32.+t*2.2)),10.);
+float shape=i==0?smoothstep(.5,.05,length(d)):max(0.,1.-(abs(d.x*d.y)*90.+length(d)*2.));col+=(vec3(.7)+rain*.6)*tw*shape*1.25;}}
+gl_FragColor=vec4(col,1.);}`;
+function holoMap(){if(holoTex)return holoTex;const n=256,c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d"),d=x.createImageData(n,n),R=(a,b)=>(Math.sin(a*127.1+b*311.7)*43758.5453%1+1)%1,cells=Array.from({length:70},(q,i)=>[R(i,1)*n,R(i,2)*n,R(i,3)]);
+for(let y=0;y<n;y++)for(let u=0;u<n;u++){const dx=u-n/2,dy=y-n*.45,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),warp=.5+.28*Math.sin(r*.045+Math.sin(a*3)*1.4)+.22*Math.sin(u*.028+Math.sin(y*.022)*2.4);let best=1e9,shift=0;for(const [p,q,v] of cells){const e=Math.abs(u-p)+Math.abs(y-q);if(e<best){best=e;shift=v}}d.data.set([0,warp*255,shift*255,255],(y*n+u)*4)}
+x.putImageData(d,0,0);return holoTex=new THREE.CanvasTexture(c)}
+function holoFace(front){const u={map:{value:front},holo:{value:holoMap()},tilt:{value:new THREE.Vector2()},t:{value:0}};
+return{u,mesh:new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({uniforms:u,transparent:true,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:HOLO}))}}
+function snapshot(){if(thumb)return thumb;if(!window.THREE||!eggImg.complete)return"egg.png";if(!gl){gl=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})}
+const scene=new THREE.Scene(),f=holoFace(faces()[0]);f.u.tilt.value.set(.12,-.05);f.u.t.value=1;scene.add(f.mesh);const cam=new THREE.OrthographicCamera(-1.5,1.5,1.5,-1.5,.1,10);cam.position.z=3;gl.setSize(640,640);gl.render(scene,cam);const url=gl.domElement.toDataURL();gl.setSize(340,300);return thumb=url}
+const holo=()=>`<div class="mini"><img src="${snapshot()}"></div>`;
 const eggRoll=()=>Math.random()*100<(s.egg??1.488);
 let eggBuf;
 function loadEgg(){if(eggBuf!==undefined)return;eggBuf=null;if(!ac)ac=new AudioContext();fetch("egg.mp3").then(r=>r.arrayBuffer()).then(d=>ac.decodeAudioData(d,x=>eggBuf=x)).catch(()=>eggBuf=undefined)}
@@ -426,23 +442,15 @@ box(590,48,386,100,28);const red=x.createLinearGradient(0,48,0,148);red.addColor
 x.beginPath();x.arc(138,138,84,0,7);x.fillStyle="#160e02";x.fill();line(gold(54,222),12);text("99",138,142,70,"#ffe27a");
 for(const [u,v] of[[46,512],[978,512],[46,978],[978,978]]){x.beginPath();x.moveTo(u,v-24);x.lineTo(u+18,v);x.lineTo(u,v+24);x.lineTo(u-18,v);x.closePath();x.fillStyle="#fff3b8";x.fill();line("#6b4705",4)}});
 const back=make(x=>{round(x,0,92);x.clip();x.fillStyle="#241802";x.fillRect(0,0,1024,1024);x.lineWidth=10;for(let r=40;r<760;r+=46){x.strokeStyle=r%92?"#6b4b0a":"#c8961f";x.beginPath();x.arc(512,512,r,0,7);x.stroke()}round(x,30,80);x.strokeStyle="#ffd75e";x.lineWidth=24;x.stroke();x.fillStyle="#ffd75e";x.font="700 120px Unbounded,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("DROP",512,512)});
-return[front,back,make(spot)]}
+return[front,back]}
 function card3d(box,intro,land){if(!gl3){gl3=new THREE.WebGLRenderer({alpha:true,antialias:true});gl3.setPixelRatio(Math.min(2,devicePixelRatio));gl3.domElement.className="card3d"}
 box.append(gl3.domElement);const W=box.clientWidth,H=Math.min(W*1.1,480);gl3.setSize(W,H,false);gl3.domElement.style.height=H+"px";
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(35,W/H,.1,200);cam.position.z=Math.max(6.2,5.4*H/W);
-const card=new THREE.Group(),[front,back,mask]=faces(),sh=new THREE.Shape(),a=1.5,r=.27;
+const card=new THREE.Group(),[front,back]=faces(),sh=new THREE.Shape(),a=1.5,r=.27;
 sh.moveTo(-a+r,-a);sh.lineTo(a-r,-a);sh.quadraticCurveTo(a,-a,a,-a+r);sh.lineTo(a,a-r);sh.quadraticCurveTo(a,a,a-r,a);sh.lineTo(-a+r,a);sh.quadraticCurveTo(-a,a,-a,a-r);sh.lineTo(-a,-a+r);sh.quadraticCurveTo(-a,-a,-a+r,-a);
 const slab=new THREE.ExtrudeGeometry(sh,{depth:.05,bevelSize:0,bevelThickness:.012,bevelSegments:2,curveSegments:16});slab.translate(0,0,-.025);
 card.add(new THREE.Mesh(slab,new THREE.MeshBasicMaterial({color:0xd9a730})));
-const u={map:{value:front},msk:{value:mask},tilt:{value:new THREE.Vector2()},t:{value:0}};
-const face=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({uniforms:u,transparent:true,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-fragmentShader:`uniform sampler2D map,msk;uniform vec2 tilt;uniform float t;varying vec2 v;float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;float band=v.x+v.y*.7+tilt.x*3.6-tilt.y*2.4;
-vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)));rain=mix(vec3(1.,.82,.36),rain,.55);float k=.44;vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
-col=mix(col,col*rain*1.35,k*.5);col+=vec3(1.,.95,.8)*pow(max(0.,1.-abs(fract(band*.6)-.5)*5.),3.)*.22;
-for(int i=0;i<2;i++){float n=i==0?340.:170.;vec2 g=v*n;vec2 id=floor(g);float q=rnd(id+float(i)*7.);if(q>(i==0?.6:.78)){vec2 d=fract(g)-.5;float tw=pow(max(0.,sin(q*90.+tilt.x*40.+tilt.y*32.+t*2.2)),10.);
-float shape=i==0?smoothstep(.5,.05,length(d)):max(0.,1.-(abs(d.x*d.y)*90.+length(d)*2.));col+=(vec3(.7)+rain*.6)*tw*shape*1.25;}}
-gl_FragColor=vec4(col,1.);}`}));face.position.z=.039;card.add(face);
+const {u,mesh:face}=holoFace(front);face.position.z=.039;card.add(face);
 const rear=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({map:back,transparent:true,alphaTest:.5}));rear.position.z=-.039;rear.rotation.y=Math.PI;card.add(rear);scene.add(card);
 const cv=gl3.domElement;let rx=-.08,ry=intro?0:-.4,vx=0,vy=0,held=null,half=0,landed=!intro;const t0=performance.now();
 cv.onpointerdown=e=>{held=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};cv.onpointerup=cv.onpointercancel=()=>held=null;
