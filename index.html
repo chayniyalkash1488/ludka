@@ -405,15 +405,16 @@ let specks="";
 function sparkle(){if(specks)return specks;const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");for(let i=0;i<900;i++){x.fillStyle=`hsla(${Math.random()<.6?45:Math.random()*360},100%,${80+Math.random()*20}%,${Math.random()})`;const u=Math.random()*256,v=Math.random()*256,r=Math.random()<.04?3:.8;x.fillRect(u,v,r,r);if(r>1){x.fillRect(u-3,v+1,9,1);x.fillRect(u+1,v-3,1,9)}}return specks=c.toDataURL()}
 let holoTex,thumb="";
 const HOLO=`uniform sampler2D map,holo;uniform vec2 tilt;uniform float t;varying vec2 v;float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;vec4 h=texture2D(holo,v);float band=v.x+v.y*.7+(h.g-.5)*.42+tilt.x*3.6-tilt.y*2.4;
-vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)+h.b*.22));rain=mix(vec3(1.,.82,.36),rain,.55);float k=.36;vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
+void main(){vec4 c=texture2D(map,v);if(c.a<.5)discard;vec4 h=texture2D(holo,v*.9+tilt*vec2(.53,.37));vec4 h2=texture2D(holo,v*.6-tilt.yx*vec2(.71,.59)+.37);float band=v.x+v.y*.7+(h.g-.5)*.55+(h2.g-.5)*.45+tilt.x*3.6-tilt.y*2.4;
+vec3 rain=.5+.5*cos(6.2832*(band*1.5+vec3(0.,.33,.67)+h2.b*.3));rain=mix(vec3(1.,.82,.36),rain,.55);float k=.36;vec3 col=mix(c.rgb,1.-(1.-c.rgb)*(1.-rain*.8),k);
 col=mix(col,col*rain*1.35,k*.5);col+=vec3(1.,.95,.8)*pow(max(0.,1.-abs(fract(band*.6)-.5)*5.),3.)*.22;
 for(int i=0;i<2;i++){float n=i==0?340.:170.;vec2 g=v*n;vec2 id=floor(g);float q=rnd(id+float(i)*7.);if(q>(i==0?.6:.78)){vec2 d=fract(g)-.5;float tw=pow(max(0.,sin(q*90.+tilt.x*40.+tilt.y*32.+t*2.2)),10.);
 float shape=i==0?smoothstep(.5,.05,length(d)):max(0.,1.-(abs(d.x*d.y)*90.+length(d)*2.));col+=(vec3(.7)+rain*.6)*tw*shape*1.25;}}
 gl_FragColor=vec4(col,1.);}`;
-function holoMap(){if(holoTex)return holoTex;const n=256,c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d"),d=x.createImageData(n,n),R=(a,b)=>(Math.sin(a*127.1+b*311.7)*43758.5453%1+1)%1,cells=Array.from({length:70},(q,i)=>[R(i,1)*n,R(i,2)*n,R(i,3)]);
-for(let y=0;y<n;y++)for(let u=0;u<n;u++){const dx=u-n/2,dy=y-n*.45,r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),warp=.5+.28*Math.sin(r*.045+Math.sin(a*3)*1.4)+.22*Math.sin(u*.028+Math.sin(y*.022)*2.4);let best=1e9,shift=0;for(const [p,q,v] of cells){const e=Math.abs(u-p)+Math.abs(y-q);if(e<best){best=e;shift=v}}d.data.set([0,warp*255,shift*255,255],(y*n+u)*4)}
-x.putImageData(d,0,0);return holoTex=new THREE.CanvasTexture(c)}
+function holoMap(){if(holoTex)return holoTex;const n=256,c=document.createElement("canvas");c.width=c.height=n;const x=c.getContext("2d"),d=x.createImageData(n,n),R=(a,b,k)=>(Math.sin(a*127.1+b*311.7+k*74.7)*43758.5453%1+1)%1,S=t=>t*t*(3-2*t);
+const noise=(u,v,p,k)=>{const a=u/n*p,b=v/n*p,i=Math.floor(a),j=Math.floor(b),f=S(a-i),g=S(b-j),at=(q,w)=>R((i+q)%p,(j+w)%p,k);return(at(0,0)*(1-f)+at(1,0)*f)*(1-g)+(at(0,1)*(1-f)+at(1,1)*f)*g};
+for(let v=0;v<n;v++)for(let u=0;u<n;u++)d.data.set([0,(noise(u,v,4,1)*.7+noise(u,v,9,2)*.3)*255,noise(u,v,5,3)*255,255],(v*n+u)*4);
+x.putImageData(d,0,0);holoTex=new THREE.CanvasTexture(c);holoTex.wrapS=holoTex.wrapT=THREE.RepeatWrapping;return holoTex}
 function holoFace(front){const u={map:{value:front},holo:{value:holoMap()},tilt:{value:new THREE.Vector2()},t:{value:0}};
 return{u,mesh:new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.ShaderMaterial({uniforms:u,transparent:true,vertexShader:"varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",fragmentShader:HOLO}))}}
 function snapshot(){if(thumb)return thumb;if(!window.THREE||!eggImg.complete)return"egg.png";if(!gl){gl=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})}
