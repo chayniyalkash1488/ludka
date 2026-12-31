@@ -15,7 +15,16 @@ const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.bu
 g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(vol,t+len*.65);g.gain.exponentialRampToValueAtTime(.001,t+len);n.connect(f).connect(g).connect(ac.destination);if(verb)g.connect(verb);n.start(t)}
 function riser(){sweep(0,2.15,80,900,650,1.1);tone(46,0,2.1,.16,120);tone(92,.5,1.6,.08,250,"triangle")}
 function megaHit(){sweep(0,.7,900,500,90,1.6);tone(90,.12,1.1,.55,30);noise(240,.12,.45,2);for(const bus of[null,verb]){out=bus;[131,196,262,330,392].forEach((f,i)=>{tone(f,.14+i*.015,1.8,.09,0,"triangle");tone(f*1.004,.14,1.6,.04)});[1047,1319,1568,2093].forEach((f,i)=>tone(f,.3+i*.08,1,.022))}out=null}
-function play(k){if(s.pack=="off")return;if((k=="open"||k=="thud"||k=="snap"||k=="latch")&&!ac)return;
+// звуки замка: щелчки пинов, ход цилиндра и звон металла
+function lockSound(k){const ring=(at,vol,len,list)=>list.forEach((f,i)=>tone(f*(.97+Math.random()*.06),at,len/(1+i*.5),vol/(1+i*.6)));
+const click=(at,f,vol)=>{noise(f,at,.012,vol);noise(f*1.9,at,.006,vol*.6)},body=(at,vol)=>{noise(750,at,.035,vol);tone(230,at,.06,vol*.09,110)};
+if(k=="keyin"){noise(3400,0,.15,.3);[0,.028,.05,.082,.105].forEach(at=>click(at+Math.random()*.008,4300+Math.random()*2200,.8));click(.138,2500,1.6);body(.138,.8);ring(.138,.02,.12,[3150,4870])}
+else if(k=="keyturn"){click(0,3600,1);[.045,.085].forEach(at=>click(at,5200,.55));noise(1900,.02,.14,.4);click(.165,1700,2.2);body(.165,1.6);ring(.165,.025,.16,[2280,3730])}
+else if(k=="unlock"){click(0,2100,2.4);body(0,2.4);ring(.004,.06,.32,[1870,2960,4420,6100]);click(.055,4600,.9);ring(.055,.02,.14,[3300,5200])}
+else if(k=="swing"){noise(2700,0,.24,.45);noise(4800,.05,.16,.25);click(.2,3900,.7);ring(.2,.015,.1,[2640,4100])}
+else if(k=="unhook"){noise(3600,0,.12,.6);click(.03,4400,.9);ring(.03,.03,.2,[2450,3890]);click(.11,5600,.8);ring(.11,.035,.3,[3020,4760,6900])}
+else{body(0,3);noise(2900,0,.02,1.6);ring(0,.07,.4,[1240,2070,3380,5150]);click(.075,3500,.8);ring(.075,.025,.22,[1660,2790])}}
+function play(k){if(s.pack=="off")return;if(["keyin","keyturn","unlock","swing","unhook","lockfall"].includes(k)){if(!ac)return;if(ac.state!="running")ac.resume();return lockSound(k)}if((k=="open"||k=="thud"||k=="snap"||k=="latch")&&!ac)return;
 if(k=="latch"){noise(3800,0,0.018,1.5);noise(1400,0.045,0.03,1.3);tone(620,0,0.045,0.12,240);return}
 if(k=="snap"){noise(5200,0,0.03,1.8);noise(2100,0.012,0.05,1.6);tone(2400,0,0.09,0.1,700);[3100,4350].forEach(f=>tone(f,0.02,0.35,0.04));noise(6000,0.11,0.015,0.8);return}
 if(k=="thud"){tone(110,0,0.22,0.35,45);noise(320,0,0.12,1.1);return}
