@@ -14,4 +14,4 @@ const c=window.caches&&await caches.open("drop");let data;try{const r=await fetc
 for(const d of data){if(!d.image||by[d.name])continue;const t=d.name.startsWith("★")?5:tiers[d.rarity.name]??4;let h=0;for(const ch of d.name)h=(h*31+ch.charCodeAt(0))%997;const k={name:d.name,img:d.image,t,p:+(base[t]*rate(d.name)*(0.9+h/5000)).toFixed(2)};skins.push(k);
 const normal=expand(k,PR.p[d.name],false),trak=expand(k,(PR.t||{})[d.name],true);
 if(normal.length){by[d.name]=k;finish(k,normal)}else{by[d.name]=k;vars.push(k)}
-if(trak.length){const n="StatTrak™ "+d.name.replace("★ ",""),q={name:n,img:d.image,t,p:0};by[n]=q;finish(q,trak);stBase.push(q)}}for(const [name,img,p] of PR.s){const k={name,img,p,t:p<1?1:p<10?2:p<100?3:4};skins.push(by[name]=k);vars.push(k)}addCases();draw();if(!s.offline&&window.caches)offline()}
+if(trak.length){const n="StatTrak™ "+d.name.replace("★ ",""),q={name:n,img:d.image,t,p:0};by[n]=q;finish(q,trak);stBase.push(q)}}for(const [name,img,p] of PR.s){const k={name,img,p,t:p<1?1:p<10?2:p<100?3:4};skins.push(by[name]=k);vars.push(k)}addCases();await loadModel();draw();if(!s.offline&&window.caches)offline()}
