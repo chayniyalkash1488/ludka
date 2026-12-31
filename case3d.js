@@ -1,3 +1,4 @@
+let lockZ=1.1;
 
 function build(name,price=0){const n=hash(name),[,hue,sat,emo]=theme(name);
 const g=new THREE.Group(),lid=new THREE.Group(),lock=new THREE.Group();let host=g;
@@ -32,10 +33,10 @@ put(B(.18,.4,.035),metal,0,-.11,1.9);put(B(.24,.07,.05),dark,0,.09,1.89);for(con
 host=g;const latches=[-.95,.95].map(x=>{put(B(.36,.2,.1),dark,x,-.08,.98);const q=new THREE.Group();q.position.set(x,0,1.04);g.add(q);host=q;put(B(.26,.44,.06),metal,0,.22);put(B(.3,.09,.16),metal,0,.45,-.04);put(B(.14,.14,.09),dark,0,.14,.01);host=g;return q});for(const x of[-1.45,1.45])for(const z of[-.86,.86])put(slab(.24,.26,.24,.05),metal,x,-.82,z);
 const brass=std(0x8f7640,0.6,0.42),chrome=std(0x99a0a9,0.7,0.35);brass.emissive.set(0x171004);chrome.emissive.set(0x101216);
 host=g;const staple=put(new THREE.TorusGeometry(.06,.019,10,28),metal,0,.12,1.06);staple.rotation.y=H;
-lock.position.set(0,.09,1.2);lock.scale.setScalar(.78);host=lock;put(slab(.32,.24,.13,.06),brass,0,-.27);for(const y of[-.18,-.36])put(B(.33,.022,.135),metal,0,y);
+lock.position.set(0,.09,lockZ);lock.scale.setScalar(.78);host=lock;put(slab(.32,.24,.13,.06),brass,0,-.27);for(const y of[-.18,-.36])put(B(.33,.022,.135),metal,0,y);
 put(C(.055,.055,.02),chrome,0,-.26,.07,0,H);put(C(.018,.018,.02),dark,0,-.25,.083,0,H);put(B(.016,.05,.012),dark,0,-.285,.083);
 for(const x of[-.12,.12])for(const y of[-.215,-.325])put(S(.015),chrome,x,y,.068);for(const x of[-.1,.1])put(C(.035,.035,.03),chrome,x,-.15);
-const arcs=[1,-1].map(side=>{const q=new THREE.Group();q.position.set(0,.012,1.2);q.scale.setScalar(.78);g.add(q);host=q;put(new THREE.TorusGeometry(.1,.028,12,20,H),chrome,0,0,0,side>0?0:H);put(C(.028,.028,.15),chrome,side*.1,-.075);return q});
+const arcs=[1,-1].map(side=>{const q=new THREE.Group();q.position.set(0,.012,lockZ);q.scale.setScalar(.78);g.add(q);host=q;put(new THREE.TorusGeometry(.1,.028,12,20,H),chrome,0,0,0,side>0?0:H);put(C(.028,.028,.15),chrome,side*.1,-.075);return q});
 host=lid;for(const x of[-1.33,1.33]){put(slab(.13,.1,1.5,.04),deep,x,.53,.9);put(B(.035,.02,1.2),accent,x,.59,.9)}
 for(const x of[-1.44,1.44])for(const z of[.1,1.7]){put(slab(.3,.56,.3,.09),deep,x,.25,z);put(C(.035,.035,.03,12),metal,x,.25,z+(z>1?.15:-.15),0,H)}put(B(2.5,.035,.02),accent,0,.03,1.83);
 host=g;for(const x of[-1.43,1.43])for(const z of[-.82,.82]){put(slab(.26,1.14,.26,.08),deep,x,-.35,z);for(const y of[-.62,-.08])put(C(.035,.035,.03,12),metal,x,y,z+(z>0?.13:-.13),0,H)}put(B(2.5,.04,.03),accent,0,-.93,.95);
@@ -124,7 +125,7 @@ else{const dt=Math.min(.033,(now-(me.pt||now))/1000)||.016,vy=(b.g.position.y-(m
 me.pt=now;me.py=b.g.position.y;me.pr=b.g.rotation.y;me.pvy=vy;me.pwy=wy;
 me.tv=(me.tv||0)+(-55*Math.sin((me.th||0)+b.g.rotation.z)-2*(me.tv||0)-aw*.5+strain*Math.sin(t*300)*30)*dt;me.th=clamp((me.th||0)+me.tv*dt,1);
 me.fv=(me.fv||0)+(-55*(me.ph||0)-2.2*(me.fv||0)-Math.abs(ay)*.16-Math.abs(aw)*.08)*dt;me.ph=(me.ph||0)+me.fv*dt;if(me.ph>0){me.ph=0;me.fv*=-.5}me.ph=Math.max(-.7,me.ph);
-b.lock.rotation.set(me.ph,0,me.th);b.lock.position.set(0,.09,1.2);const off=new THREE.Vector3(0,-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
+b.lock.rotation.set(me.ph,0,me.th);b.lock.position.set(0,.09,lockZ);const off=new THREE.Vector3(0,-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
 const spark=part(.52,.66);sparks.visible=spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
 b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?2.5*back3(d):0;if(d)say("latch"+i,"latch")});
 if(open&&!me.sound){me.sound=1;(rush||play("open"))}
