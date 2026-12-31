@@ -105,12 +105,15 @@ const rise=part(.12,.42),open=part(.74,1),squash=Math.sin(part(0,.14)*Math.PI)*.
 if(rise)y+=back3(rise)*.6;b.g.position.y=y+(t?0:Math.sin(now/800)*.015);b.g.scale.set(1+squash*.6,1-squash,1+squash*.6);
 if(t>0&&t<1){me.yaw*=.85;me.v=0}else if(me.drag==null){me.yaw+=me.v;me.v*=.94}b.g.rotation.y=-.4*(1-rise)+me.yaw+(t?0:Math.sin(now/1500)*.08);b.g.rotation.z=Math.sin(t*90)*.07*Math.sin(part(.4,.55)*Math.PI);
 const say=(key,k)=>{if(!me[key]){me[key]=1;if(!rush)play(k)}};
-const strain=part(.44,.52),br=part(.52,.74);
-if(br){say("snap","snap");
+me.key=!!b.key;const strain=me.key?0:part(.44,.52),br=part(.52,.74);
+if(me.key&&b.key){const go=part(.16,.34),turn=part(.34,.46);b.key.key.visible=go>0;b.key.spin.position.y=-.45*(1-go)**2;b.key.spin.rotation.y=turn*Math.PI/2;if(turn>=1){say("unlock","latch");if(!me.sim)b.shell.position.y=-.05*part(.46,.5)}}
+if(br){if(!me.key)say("snap","snap");
 if(!me.sim){const V=(x,y,z)=>new THREE.Vector3(x,y,z),R=(a,z)=>a+Math.random()*(z-a),side=()=>Math.random()<.5?-1:1;b.g.updateMatrixWorld(true);
 const body=(o,c,half,v,w)=>{scene.attach(o);return{o,c,half,v,w,p:c.clone().applyQuaternion(o.quaternion).add(o.position),hits:0}};
-me.sim=[body(b.lock,V(0,b.lockBox?b.lockBox[0]:-.21,0),b.lockBox?V(...b.lockBox.slice(1)):V(.125,.094,.05),V(R(-.9,.9),R(.1,1.3),R(.3,1.3)),V(R(-7,7),R(-5,5),R(-9,9))),
-...b.arcs.map((o,n)=>body(o,V(n?-.055:.055,.023,0),V(.047,.07,.023),V((n?-1:1)*R(.4,2),R(.8,3),R(.1,1.8)),V(R(-18,18),R(-18,18),side()*R(6,20))))];me.last=now}
+if(me.key&&b.shell){b.shell.position.y=-.05;b.g.updateMatrixWorld(true);b.arcs.forEach(a=>b.lock.attach(a));me.sim=[body(b.lock,b.lockBox.c,b.lockBox.half,V(R(.2,.5),.2,R(.4,.8)),V(R(-3,3),R(-2,2),R(-4,4)))]}
+else{const boxes=b.arcBox||[{c:V(.055,.023,0),half:V(.047,.07,.023)},{c:V(-.055,.023,0),half:V(.047,.07,.023)}];
+me.sim=[body(b.lock,b.lockBox?b.lockBox.c:V(0,-.21,0),b.lockBox?b.lockBox.half:V(.125,.094,.05),V(R(.1,.7),R(.1,.6),R(.3,.9)),V(R(-7,7),R(-5,5),R(-9,9))),
+...b.arcs.map((o,n)=>body(o,boxes[n].c,boxes[n].half,V((n?1:-1)*R(.4,1.6),R(.8,2.6),R(.3,1.6)),V(R(-18,18),R(-18,18),side()*R(6,20))))]}me.last=now}
 const dt=Math.min(.033,(now-me.last)/1000)/3;me.last=now;
 for(let step=0;step<3;step++)me.sim.forEach((q,n)=>{const {o,p,v,w,half}=q;v.y-=11*dt;p.addScaledVector(v,dt);
 const spin=w.length();if(spin>.01)o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().divideScalar(spin),spin*dt));
@@ -119,15 +122,15 @@ if(p.y<=low){p.y=low;const speed=-v.y;if(speed>.5){v.y=speed*(n?.45:.3);v.x*=.72
 if(!n&&!q.hits)say("drop","thud");else if(!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
 else{v.y=0;v.multiplyScalar(.9);w.multiplyScalar(.85);const axis=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]].reduce((a,c)=>Math.abs(c[1])>Math.abs(a[1])?c:a),up=new THREE.Vector3(...axis);
 const turn=new THREE.Quaternion().setFromUnitVectors(up,new THREE.Vector3(0,Math.sign(up.y),0));o.quaternion.premultiply(new THREE.Quaternion().slerp(turn,.08))}}
-if(Math.abs(p.x)>2.3){p.x=Math.sign(p.x)*2.3;v.x*=-.4}if(p.z>2.5){p.z=2.5;v.z*=-.4}if(p.z<1.1){p.z=1.1;v.z=Math.abs(v.z)*.4}
+if(Math.abs(p.x)>2.3){p.x=Math.sign(p.x)*2.3;v.x*=-.4}if(p.z>2.5){p.z=2.5;v.z*=-.4}if(p.z<1.19){p.z=1.19;v.z=Math.abs(v.z)*.4}
 o.position.copy(p).sub(q.c.clone().applyQuaternion(o.quaternion))})}
 else{const dt=Math.min(.033,(now-(me.pt||now))/1000)||.016,vy=(b.g.position.y-(me.py??b.g.position.y))/dt,wy=(b.g.rotation.y-(me.pr??b.g.rotation.y))/dt,clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ay=clamp((vy-(me.pvy||0))/dt,60),aw=clamp((wy-(me.pwy||0))/dt,40);
 me.pt=now;me.py=b.g.position.y;me.pr=b.g.rotation.y;me.pvy=vy;me.pwy=wy;
 me.tv=(me.tv||0)+(-55*Math.sin((me.th||0)+b.g.rotation.z)-2*(me.tv||0)-aw*.5+strain*Math.sin(t*300)*30)*dt;me.th=clamp((me.th||0)+me.tv*dt,1);
 me.fv=(me.fv||0)+(-55*(me.ph||0)-2.2*(me.fv||0)-Math.abs(ay)*.16-Math.abs(aw)*.08)*dt;me.ph=(me.ph||0)+me.fv*dt;if(me.ph>0){me.ph=0;me.fv*=-.5}me.ph=Math.max(-.7,me.ph);
-b.lock.rotation.set(me.ph,0,me.th*(b.lockAt?.3:1));b.lock.position.copy(b.lockAt||new THREE.Vector3(0,.09,lockZ));const off=new THREE.Vector3(0,-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
-const spark=part(.52,.66);sparks.visible=spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
-b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?(b.swing||2.5)*back3(d):0;if(d)say("latch"+i,"latch")});
+b.lock.rotation.set(me.key?0:me.ph,0,me.th*(b.lockAt?(me.key?0:.3):1));b.lock.position.copy(b.lockAt||new THREE.Vector3(0,.09,lockZ));const off=new THREE.Vector3(0,b.lockAt?0:-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
+const spark=part(.52,.66);sparks.visible=!me.key&&spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
+b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?(b.swing||2.5)*back3(d):0;if(b.latchZ)q.position.z=b.latchZ+.06*Math.min(1,d*1.5);if(d)say("latch"+i,"latch")});
 if(open&&!me.sound){me.sound=1;(rush||play("open"))}
 b.lid.rotation.x=open?-1.75*back3(open):0;glow.distance=11;if(t>.73&&!me.lit)me.lit=now;const lk=me.lit?Math.min(1,(now-me.lit)/1500):0,soft=lk*lk*(3-2*lk);shine.material.opacity=soft*(.95+Math.sin(now/600)*.05);shine.scale.y=.6+soft*.4;b.foam.emissiveIntensity=soft*.38;if(s.glow!="old")mist.forEach((m,n)=>{m.material.opacity=soft*m.userData.alpha;if(n){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+.004+(i%5)*.001;a.setY(i,y>1.25?-.6:y)}a.needsUpdate=true}});shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
 if(t>=1&&me.done){const f=me.done;me.done=null;setTimeout(f,600)}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
