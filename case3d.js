@@ -109,7 +109,7 @@ const strain=part(.44,.52),br=part(.52,.74);
 if(br){say("snap","snap");
 if(!me.sim){const V=(x,y,z)=>new THREE.Vector3(x,y,z),R=(a,z)=>a+Math.random()*(z-a),side=()=>Math.random()<.5?-1:1;b.g.updateMatrixWorld(true);
 const body=(o,c,half,v,w)=>{scene.attach(o);return{o,c,half,v,w,p:c.clone().applyQuaternion(o.quaternion).add(o.position),hits:0}};
-me.sim=[body(b.lock,V(0,-.21,0),V(.125,.094,.05),V(R(-.9,.9),R(.1,1.3),R(.3,1.3)),V(R(-7,7),R(-5,5),R(-9,9))),
+me.sim=[body(b.lock,V(0,b.lockBox?b.lockBox[0]:-.21,0),b.lockBox?V(...b.lockBox.slice(1)):V(.125,.094,.05),V(R(-.9,.9),R(.1,1.3),R(.3,1.3)),V(R(-7,7),R(-5,5),R(-9,9))),
 ...b.arcs.map((o,n)=>body(o,V(n?-.055:.055,.023,0),V(.047,.07,.023),V((n?-1:1)*R(.4,2),R(.8,3),R(.1,1.8)),V(R(-18,18),R(-18,18),side()*R(6,20))))];me.last=now}
 const dt=Math.min(.033,(now-me.last)/1000)/3;me.last=now;
 for(let step=0;step<3;step++)me.sim.forEach((q,n)=>{const {o,p,v,w,half}=q;v.y-=11*dt;p.addScaledVector(v,dt);
@@ -125,9 +125,9 @@ else{const dt=Math.min(.033,(now-(me.pt||now))/1000)||.016,vy=(b.g.position.y-(m
 me.pt=now;me.py=b.g.position.y;me.pr=b.g.rotation.y;me.pvy=vy;me.pwy=wy;
 me.tv=(me.tv||0)+(-55*Math.sin((me.th||0)+b.g.rotation.z)-2*(me.tv||0)-aw*.5+strain*Math.sin(t*300)*30)*dt;me.th=clamp((me.th||0)+me.tv*dt,1);
 me.fv=(me.fv||0)+(-55*(me.ph||0)-2.2*(me.fv||0)-Math.abs(ay)*.16-Math.abs(aw)*.08)*dt;me.ph=(me.ph||0)+me.fv*dt;if(me.ph>0){me.ph=0;me.fv*=-.5}me.ph=Math.max(-.7,me.ph);
-b.lock.rotation.set(me.ph,0,me.th);b.lock.position.set(0,.09,lockZ);const off=new THREE.Vector3(0,-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
+b.lock.rotation.set(me.ph,0,me.th*(b.lockAt?.3:1));b.lock.position.copy(b.lockAt||new THREE.Vector3(0,.09,lockZ));const off=new THREE.Vector3(0,-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
 const spark=part(.52,.66);sparks.visible=spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
-b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?2.5*back3(d):0;if(d)say("latch"+i,"latch")});
+b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?(b.swing||2.5)*back3(d):0;if(d)say("latch"+i,"latch")});
 if(open&&!me.sound){me.sound=1;(rush||play("open"))}
 b.lid.rotation.x=open?-1.75*back3(open):0;glow.distance=11;if(t>.73&&!me.lit)me.lit=now;const lk=me.lit?Math.min(1,(now-me.lit)/1500):0,soft=lk*lk*(3-2*lk);shine.material.opacity=soft*(.95+Math.sin(now/600)*.05);shine.scale.y=.6+soft*.4;b.foam.emissiveIntensity=soft*.38;if(s.glow!="old")mist.forEach((m,n)=>{m.material.opacity=soft*m.userData.alpha;if(n){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+.004+(i%5)*.001;a.setY(i,y>1.25?-.6:y)}a.needsUpdate=true}});shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
 if(t>=1&&me.done){const f=me.done;me.done=null;setTimeout(f,600)}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
