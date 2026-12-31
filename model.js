@@ -58,7 +58,9 @@ b.arcs=[];b.lockAt=hang;b.lockBox=box(pieces[0]);b.shell=shell;
 b.lockAt=hang;b.lockBox=box(pieces[0]);b.arcBox=[box(pieces[1]),box(pieces[2])];b.shell=shell;
 // ключ входит снизу, в личинку замка
 const toLock=v=>v.applyMatrix4(model.lock.parent.matrix).multiply(new THREE.Vector3(...fit)).add(new THREE.Vector3(0,-.97,0)).sub(hang),hole=toLock(new THREE.Vector3(.03,-1.72,0)),down=toLock(new THREE.Vector3(.03,-2.72,0)).sub(hole).normalize(),k=makeKey();
-const pivot=toLock(new THREE.Vector3(.95,0,0)),swivel=new THREE.Group();swivel.position.copy(pivot);[pieces[1],pieces[2]].forEach(g=>{g.translate(-pivot.x,-pivot.y,-pivot.z);swivel.add(new THREE.Mesh(g,mat))});b.lock.add(swivel);b.swivel=swivel;b.axis=toLock(new THREE.Vector3(.95,1,0)).sub(pivot).normalize();
+const pivot=toLock(new THREE.Vector3(.95,0,0)),swivel=new THREE.Group();swivel.position.copy(pivot);[pieces[1],pieces[2]].forEach(g=>{g.translate(-pivot.x,-pivot.y,-pivot.z);swivel.add(new THREE.Mesh(g,mat))});b.lock.add(swivel);
+// дужка стоит в отверстии, а корпус крутится на её длинной ножке
+const turner=new THREE.Group();turner.position.copy(pivot);shell.position.copy(pivot).negate();turner.add(shell);b.lock.add(turner);b.turner=turner;b.pivot=pivot;b.axis=toLock(new THREE.Vector3(.95,1,0)).sub(pivot).normalize();
 k.key.position.copy(hole);k.key.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),down);shell.add(k.key);b.key=k;
 const tag=nameTag(name,1.2);tag.position.set(0,-.52,.975);b.g.add(tag);
 return b};

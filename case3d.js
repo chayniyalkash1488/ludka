@@ -106,11 +106,15 @@ if(rise)y+=back3(rise)*.6;b.g.position.y=y+(t?0:Math.sin(now/800)*.015);b.g.scal
 if(t>0&&t<1){me.yaw*=.85;me.v=0}else if(me.drag==null){me.yaw+=me.v;me.v*=.94}b.g.rotation.y=-.4*(1-rise)+me.yaw+(t?0:Math.sin(now/1500)*.08);b.g.rotation.z=Math.sin(t*90)*.07*Math.sin(part(.4,.55)*Math.PI);
 const say=(key,k)=>{if(!me[key]){me[key]=1;if(!rush)play(k)}};
 me.key=!!b.key;const strain=me.key?0:part(.44,.52),br=part(.52,.74);
-if(me.key&&b.key){const ease=v=>v*v*(3-2*v),go=part(.12,.26),turn=part(.27,.35),off=ease(part(.50,.58));b.key.key.visible=go>0;b.key.spin.position.y=-.45*(1-ease(go));b.key.spin.rotation.y=(ease(turn)-.5)*Math.PI/2;if(turn>=1)say("unlock","latch");b.shell.position.y=-.05*ease(part(.35,.40));b.swivel.quaternion.setFromAxisAngle(b.axis,Math.PI*ease(part(.40,.50)));me.lift=new THREE.Vector3(0,.1*off,.13*off)}
-if(me.key?t>=.58:br){if(!me.key)say("snap","snap");
+if(me.key&&b.key){const inOut=v=>v<.5?4*v*v*v:1-(-2*v+2)**3/2,back=v=>1+2.7*(v-1)**3+1.7*(v-1)**2,go=part(.12,.26),turn=part(.27,.34);
+b.key.key.visible=go>0;b.key.spin.position.y=-.45*(1-go)**3;b.key.spin.rotation.y=(inOut(turn)-.5)*Math.PI/2;if(turn>=1)say("unlock","latch");
+// 1) корпус отщёлкивается вниз 2) разворачивается 3) открытая дужка по дуге выходит из отверстия
+b.turner.position.copy(b.pivot).addScaledVector(b.axis,-.055*back(part(.35,.41)));b.turner.quaternion.setFromAxisAngle(b.axis,Math.PI*.9*back(part(.41,.52)));
+const up=inOut(part(.52,.58)),out=inOut(part(.56,.63));me.lift=new THREE.Vector3(.04*out,.11*up-.02*out,.17*out);me.tilt=-.45*out}
+if(me.key?t>=.63:br){if(!me.key)say("snap","snap");
 if(!me.sim){const V=(x,y,z)=>new THREE.Vector3(x,y,z),R=(a,z)=>a+Math.random()*(z-a),side=()=>Math.random()<.5?-1:1;b.g.updateMatrixWorld(true);
 const body=(o,c,half,v,w)=>{scene.attach(o);return{o,c,half,v,w,p:c.clone().applyQuaternion(o.quaternion).add(o.position),hits:0}};
-if(me.key&&b.shell){b.lock.position.copy(b.lockAt).add(me.lift);b.g.updateMatrixWorld(true);me.sim=[body(b.lock,b.lockBox.c,b.lockBox.half,V(R(.12,.3),.2,R(.3,.5)),V(R(-1.5,1.5),R(-1,1),R(-2.5,-1)))]}
+if(me.key&&b.shell){b.lock.position.copy(b.lockAt).add(me.lift);b.lock.rotation.set(me.tilt,0,0);b.g.updateMatrixWorld(true);const center=b.lockBox.c.clone().sub(b.pivot).applyQuaternion(b.turner.quaternion).add(b.turner.position);me.sim=[body(b.lock,center,b.lockBox.half,V(R(.08,.2),.15,R(.35,.55)),V(R(-2.5,-1.5),R(-.6,.6),R(-1.5,-.5)))]}
 else{const boxes=b.arcBox||[{c:V(.055,.023,0),half:V(.047,.07,.023)},{c:V(-.055,.023,0),half:V(.047,.07,.023)}];
 me.sim=[body(b.lock,b.lockBox?b.lockBox.c:V(0,-.21,0),b.lockBox?b.lockBox.half:V(.125,.094,.05),V(R(.1,.7),R(.1,.6),R(.3,.9)),V(R(-7,7),R(-5,5),R(-9,9))),
 ...b.arcs.map((o,n)=>body(o,boxes[n].c,boxes[n].half,V((n?1:-1)*R(.4,1.6),R(.8,2.6),R(.3,1.6)),V(R(-18,18),R(-18,18),side()*R(6,20))))]}me.last=now}
@@ -128,7 +132,7 @@ else{const dt=Math.min(.033,(now-(me.pt||now))/1000)||.016,vy=(b.g.position.y-(m
 me.pt=now;me.py=b.g.position.y;me.pr=b.g.rotation.y;me.pvy=vy;me.pwy=wy;
 me.tv=(me.tv||0)+(-55*Math.sin((me.th||0)+b.g.rotation.z)-2*(me.tv||0)-aw*.5+strain*Math.sin(t*300)*30)*dt;me.th=clamp((me.th||0)+me.tv*dt,1);
 me.fv=(me.fv||0)+(-55*(me.ph||0)-2.2*(me.fv||0)-Math.abs(ay)*.16-Math.abs(aw)*.08)*dt;me.ph=(me.ph||0)+me.fv*dt;if(me.ph>0){me.ph=0;me.fv*=-.5}me.ph=Math.max(-.7,me.ph);
-b.lock.rotation.set(me.key?0:me.ph,0,me.th*(b.lockAt?(me.key?0:.3):1));b.lock.position.copy(b.lockAt||new THREE.Vector3(0,.09,lockZ));if(me.lift)b.lock.position.add(me.lift);const off=new THREE.Vector3(0,b.lockAt?0:-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
+b.lock.rotation.set(me.key?me.tilt||0:me.ph,0,me.th*(b.lockAt?(me.key?0:.3):1));b.lock.position.copy(b.lockAt||new THREE.Vector3(0,.09,lockZ));if(me.lift)b.lock.position.add(me.lift);const off=new THREE.Vector3(0,b.lockAt?0:-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
 const spark=part(.52,.66);sparks.visible=!me.key&&spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
 b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?(b.swing||2.5)*back3(d):0;if(b.latchZ)q.position.z=b.latchZ+.06*Math.min(1,d*1.5);if(d)say("latch"+i,"latch")});
 if(open&&!me.sound){me.sound=1;(rush||play("open"))}
