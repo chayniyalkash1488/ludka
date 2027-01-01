@@ -123,7 +123,7 @@ for(let step=0;step<3;step++)me.sim.forEach((q,n)=>{const {o,p,v,w,half}=q;v.y-=
 const spin=w.length();if(spin>.01)o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().divideScalar(spin),spin*dt));
 const e=new THREE.Matrix4().makeRotationFromQuaternion(o.quaternion).elements,low=-.97+Math.abs(e[1])*half.x+Math.abs(e[5])*half.y+Math.abs(e[9])*half.z;
 if(p.y<=low){p.y=low;const speed=-v.y;if(speed>.5){v.y=speed*(n?.45:.3);v.x*=.72;v.z*=.72;w.multiplyScalar(.6);w.x+=(Math.random()-.5)*speed*3;w.z+=(Math.random()-.5)*speed*3;
-if(me.key){}else if(!n&&!q.hits)say("drop",me.key?"lockfall":"thud");else if(!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
+if(!n&&!q.hits)say("drop","thud");else if(!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
 else{v.y=0;v.multiplyScalar(.9);w.multiplyScalar(.85);const axis=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]].reduce((a,c)=>Math.abs(c[1])>Math.abs(a[1])?c:a),up=new THREE.Vector3(...axis);
 const turn=new THREE.Quaternion().setFromUnitVectors(up,new THREE.Vector3(0,Math.sign(up.y),0));o.quaternion.premultiply(new THREE.Quaternion().slerp(turn,.08))}}
 if(Math.abs(p.x)>2.3){p.x=Math.sign(p.x)*2.3;v.x*=-.4}if(p.z>2.5){p.z=2.5;v.z*=-.4}if(p.z<1.19){p.z=1.19;v.z=Math.abs(v.z)*.4}
@@ -134,8 +134,8 @@ me.tv=(me.tv||0)+(-55*Math.sin((me.th||0)+b.g.rotation.z)-2*(me.tv||0)-aw*.5+str
 me.fv=(me.fv||0)+(-55*(me.ph||0)-2.2*(me.fv||0)-Math.abs(ay)*.16-Math.abs(aw)*.08)*dt;me.ph=(me.ph||0)+me.fv*dt;if(me.ph>0){me.ph=0;me.fv*=-.5}me.ph=Math.max(-.7,me.ph);
 b.lock.rotation.set(me.key?me.tilt||0:me.ph,0,me.th*(b.lockAt?(me.key?0:.3):1));b.lock.position.copy(b.lockAt||new THREE.Vector3(0,.09,lockZ));if(me.lift)b.lock.position.add(me.lift);const off=new THREE.Vector3(0,b.lockAt?0:-.078,0).applyEuler(b.lock.rotation);b.arcs.forEach((arc,i)=>{arc.rotation.copy(b.lock.rotation);arc.position.copy(b.lock.position).add(off);arc.position.x+=(i?-1:1)*strain*.012})}
 const spark=part(.52,.66);sparks.visible=!me.key&&spark>0&&spark<1;if(sparks.visible){const pos=sparkGeo.attributes.position;sp.forEach((v,i)=>pos.setXYZ(i,v[0]*spark*.6,.1+v[1]*spark*.6-spark*spark*.7,1.15+v[2]*spark*.4));pos.needsUpdate=true;sparks.material.opacity=1-spark}
-b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?(b.swing||2.5)*back3(d):0;if(b.latchZ)q.position.z=b.latchZ+.06*Math.min(1,d*1.5);if(d&&!me.key)say("latch"+i,"latch")});
-if(open&&!me.sound&&!me.key){me.sound=1;(rush||play("open"))}
+b.latches.forEach((q,i)=>{const d=part(.6+i*.06,.68+i*.06);q.rotation.x=d?(b.swing||2.5)*back3(d):0;if(b.latchZ)q.position.z=b.latchZ+.06*Math.min(1,d*1.5);if(d&&!me["latch"+i]){me["latch"+i]=1;if(!rush&&!recSound("latch"))play("latch")}});
+if(open&&!me.sound){me.sound=1;(rush||recSound("open")||play("open"))}
 b.lid.rotation.x=open?-1.75*back3(open):0;glow.distance=11;if(t>.73&&!me.lit)me.lit=now;const lk=me.lit?Math.min(1,(now-me.lit)/1500):0,soft=lk*lk*(3-2*lk);shine.material.opacity=soft*(.95+Math.sin(now/600)*.05);shine.scale.y=.6+soft*.4;b.foam.emissiveIntensity=soft*.38;if(s.glow!="old")mist.forEach((m,n)=>{m.material.opacity=soft*m.userData.alpha;if(n){const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)+.004+(i%5)*.001;a.setY(i,y>1.25?-.6:y)}a.needsUpdate=true}});shade.scale.setScalar(Math.max(.4,1-y*.15));live.render(scene,cam);
 if(t>=1&&me.done){const f=me.done;me.done=null;setTimeout(f,600)}requestAnimationFrame(frame)};requestAnimationFrame(frame)}
 function crate(name,img){return `<div class="c3" data-n="${name}"><img class="box" alt="" ${done3[name]?`src="${done3[name]}"`:""}>${theme(name)===themes[name]||luxury.some(x=>x[0]==name)?"":`<img class="skin" loading="lazy" src="${img}">`}</div>`}
