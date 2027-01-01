@@ -107,7 +107,7 @@ if(t>0&&t<1){me.yaw*=.85;me.v=0}else if(me.drag==null){me.yaw+=me.v;me.v*=.94}b.
 const say=(key,k)=>{if(!me[key]){me[key]=1;if(!rush)play(k)}};
 me.key=!!b.key;const strain=me.key?0:part(.44,.52),br=part(.52,.74);
 if(me.key&&b.key){const inOut=v=>v<.5?4*v*v*v:1-(-2*v+2)**3/2,back=v=>1+2.7*(v-1)**3+1.7*(v-1)**2,go=part(.12,.26),turn=part(.27,.34);
-b.key.key.visible=go>0;b.key.spin.position.y=-.45*(1-go)**3;b.key.spin.rotation.y=(inOut(turn)-.5)*Math.PI/2;if(turn>=1)say("unlock","latch");
+b.key.key.visible=go>0;b.key.spin.position.y=-.45*(1-go)**3+.095*inOut(part(.22,.27));b.key.spin.rotation.y=(inOut(turn)-.5)*Math.PI/2;if(part(.22,.27)>0)say("sIn","keyin");if(turn>0)say("sTurn","keyturn");if(part(.35,.41)>0)say("sPop","unlock");if(part(.43,.52)>0)say("sSwing","swing");if(part(.54,.63)>0)say("sOff","unhook");
 // 1) корпус отщёлкивается вниз 2) разворачивается 3) открытая дужка по дуге выходит из отверстия
 b.turner.position.copy(b.pivot).addScaledVector(b.axis,-.055*back(part(.35,.41)));b.turner.quaternion.setFromAxisAngle(b.axis,Math.PI*.9*back(part(.41,.52)));
 const up=inOut(part(.52,.58)),out=inOut(part(.56,.63));me.lift=new THREE.Vector3(.04*out,.11*up-.02*out,.17*out);me.tilt=-.45*out}
@@ -123,7 +123,7 @@ for(let step=0;step<3;step++)me.sim.forEach((q,n)=>{const {o,p,v,w,half}=q;v.y-=
 const spin=w.length();if(spin>.01)o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().divideScalar(spin),spin*dt));
 const e=new THREE.Matrix4().makeRotationFromQuaternion(o.quaternion).elements,low=-.97+Math.abs(e[1])*half.x+Math.abs(e[5])*half.y+Math.abs(e[9])*half.z;
 if(p.y<=low){p.y=low;const speed=-v.y;if(speed>.5){v.y=speed*(n?.45:.3);v.x*=.72;v.z*=.72;w.multiplyScalar(.6);w.x+=(Math.random()-.5)*speed*3;w.z+=(Math.random()-.5)*speed*3;
-if(!n&&!q.hits)say("drop","thud");else if(!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
+if(!n&&!q.hits)say("drop",me.key?"lockfall":"thud");else if(!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
 else{v.y=0;v.multiplyScalar(.9);w.multiplyScalar(.85);const axis=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]].reduce((a,c)=>Math.abs(c[1])>Math.abs(a[1])?c:a),up=new THREE.Vector3(...axis);
 const turn=new THREE.Quaternion().setFromUnitVectors(up,new THREE.Vector3(0,Math.sign(up.y),0));o.quaternion.premultiply(new THREE.Quaternion().slerp(turn,.08))}}
 if(Math.abs(p.x)>2.3){p.x=Math.sign(p.x)*2.3;v.x*=-.4}if(p.z>2.5){p.z=2.5;v.z*=-.4}if(p.z<1.19){p.z=1.19;v.z=Math.abs(v.z)*.4}
