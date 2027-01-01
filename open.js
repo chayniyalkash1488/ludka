@@ -19,7 +19,7 @@ d.innerHTML=`<div class="scroll ${two?"two":""}">`+wins.map((w,at)=>`<div class=
 document.body.append(d);
 const time=fast?900:5000,strips=d.querySelectorAll(".lane div"),mid=d.querySelector(".lane").clientWidth/2;
 d.offsetWidth;strips.forEach((e,i)=>{e.style.transition=`transform ${time+i*120}ms cubic-bezier(.1,.7,.15,1)`;e.style.transform=`translateX(${mid-28*ww-ww/2+(Math.random()-.5)*ww*.8}px)`});
-let gap=70,tick,over=false,hyped=false;const beat=()=>{reelTick();gap*=1.09;tick=setTimeout(beat,gap)};beat();
+let gap=70,tick,over=false,hyped=false;const beat=()=>{play("tick");gap*=1.09;tick=setTimeout(beat,gap)};beat();
 const lanes=d.querySelectorAll(".lane"),hype=()=>{if(over||hyped)return;if(!bigs.some(x=>x))return finish();hyped=true;clearTimeout(tick);play("riser");
 bigs.forEach((big,i)=>{if(!big)return;lanes[i].classList.add("zap");});
 setTimeout(()=>{if(over)return;play("mega");bigs.forEach((big,i)=>{if(!big)return;const e=strips[i];e.style.transition="transform .22s cubic-bezier(.7,0,1,.5)";e.style.transform=`translateX(${mid-29*ww-ww/2}px)`;e.children[29].classList.remove("wob");lanes[i].classList.replace("zap","boom")});const f=document.createElement("div");f.className="flash";document.body.append(f);setTimeout(()=>f.remove(),900);setTimeout(finish,1100)},1900)};
@@ -52,7 +52,7 @@ function lucky(l,base,p){const top=[...l].sort((a,b)=>b.p-a.p).slice(0,3).filter
 function reels(){const l=list(cur),p=cost(l);if(busy)return;if(many>1)return multi();if(s.money<p)return play("lose");busy=true;s.money-=p;const base=roll(l),top=[...l].sort((a,b)=>b.p-a.p).slice(0,3).filter(k=>k.p>p*2),egg=eggRoll(),mega=!egg&&base.p<p&&top.length>0&&Math.random()*100<(s.mega??2),win=mega?wear(rnd(top)):base;give(win);if(egg){s.eggs=(s.eggs||0)+1;save()}count("opens");money();
 const st=$("#strip");st.style.transition="";st.innerHTML=Array.from({length:45},(x,n)=>n==40&&egg?`<div class="c egg-tile" style="--r:#ffd700">${holo()}</div>`:card(n==40?base:n==41&&mega?win:roll(l))).join("");
 const mid=()=>st.children[40].offsetLeft+st.children[40].offsetWidth/2-$("#reel").clientWidth/2,end=mid()+Math.random()*120-60,time=fast?900:6000,t0=performance.now();let last=0;
-let mag=0;const step=now=>{if(!mag){const q=rush?1:Math.min(1,(now-t0)/time),x=end*(1-(1-q)**4),n=x/138|0;st.style.transform=`translateX(${-x}px)`;if(n!=last){last=n;reelTick()}if(q<1)return requestAnimationFrame(step);
+let mag=0;const step=now=>{if(!mag){const q=rush?1:Math.min(1,(now-t0)/time),x=end*(1-(1-q)**4),n=x/138|0;st.style.transform=`translateX(${-x}px)`;if(n!=last){last=n;play("tick")}if(q<1)return requestAnimationFrame(step);
 mag=now;st.style.transition=rush?"":"transform .6s cubic-bezier(.3,1.9,.45,1)";st.style.transform=`translateX(${-mid()}px)`;st.children[40].classList.add("won");if(!rush)play("latch")}
 if(rush)st.style.transition="";
 if(!rush&&now-mag<(mega?380:fast?550:1100))return requestAnimationFrame(step);const done=()=>{$("#reel").classList.remove("mega");busy=false;$("#skip3")?.remove();if(egg){$(".c.won")?.classList.add("hit");eggReveal();const wait=setInterval(()=>{if(!document.querySelector(".eggover")){clearInterval(wait);show(win,win.p>=p,true)}},300)}else show(win,mega||win.p>=p,true)};if(!mega)return done();

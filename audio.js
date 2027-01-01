@@ -33,15 +33,12 @@ function say2(){if(!eggBuf||s.pack=="off")return;voice=ac.createBufferSource();v
 
 // звуки из записи: ключ, щелчок прокрутки, выпадение
 const recRaw={},recBuf={},recOn={};
-for(const [n,file] of[["key","snd_key.mp3"],["tick","snd_tick.wav"],["latch","snd_latch.wav"],["open","snd_open.wav"],["drop","snd_drop.mp3"]])recRaw[n]=fetch(file).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null);
+for(const [n,file] of[["key","snd_key.mp3"],["open","snd_open.wav"],["drop","snd_drop.mp3"]])recRaw[n]=fetch(file).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null);
 const recLoad=n=>recBuf[n]=recBuf[n]||recRaw[n].then(a=>new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))).then(b=>recBuf[n].ready=b);
 function recStart(b,rate=1,from=0){const src=ac.createBufferSource();src.buffer=b;src.playbackRate.value=rate;src.connect(ac.destination);src.start(0,from);return src}
 function recStop(n){const o=recOn[n];delete recOn[n];if(o&&o.src)try{o.src.stop()}catch(e){}}
 function recSound(n,rate=1){if(s.pack=="off"||!ac)return false;if(ac.state!="running")ac.resume();recStop(n);const me=recOn[n]={},t0=performance.now();
 recLoad(n).then(b=>{const late=(performance.now()-t0)/1000;if(recOn[n]===me&&late<.5)me.src=recStart(b,rate,late*rate)}).catch(()=>delete recBuf[n]);return true}
-// щелчок на каждую карточку; пока файл не загружен, играет щелчок из набора
-function reelTick(){if(s.spinSnd!="game"&&s.pack!="off"&&ac){const p=recLoad("tick");p.catch(()=>{});if(p.ready){if(ac.state!="running")ac.resume();return recStart(p.ready,.96+Math.random()*.08)}}play("tick")}
-
 // тихая атмосфера склада, пока на экране открыт кейс
 let amb;
 function ambStart(){const sr=ac.sampleRate,len=sr*6,fade=sr/2|0,buf=ac.createBuffer(1,len,sr),d=buf.getChannelData(0),raw=new Float32Array(len+fade);let v=0;
