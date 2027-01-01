@@ -33,7 +33,7 @@ function say2(){if(!eggBuf||s.pack=="off")return;voice=ac.createBufferSource();v
 
 // звуки из записи: ключ, щелчок прокрутки, выпадение
 const recRaw={},recBuf={},recOn={};
-for(const [n,file] of[["key","snd_key.mp3"],["open","snd_open.wav"],["drop","snd_drop.mp3"]])recRaw[n]=fetch(file).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null);
+for(const [n,file] of[["key","snd_key.mp3"],["open","snd_open.wav"],["fall","snd_fall.wav"],["drop","snd_drop.mp3"]])recRaw[n]=fetch(file).then(r=>r.ok?r.arrayBuffer():Promise.reject()).catch(()=>null);
 const recLoad=n=>recBuf[n]=recBuf[n]||recRaw[n].then(a=>new Promise((ok,no)=>ac.decodeAudioData(a,ok,no))).then(b=>recBuf[n].ready=b);
 function recStart(b,rate=1,from=0){const src=ac.createBufferSource();src.buffer=b;src.playbackRate.value=rate;src.connect(ac.destination);src.start(0,from);return src}
 function recStop(n){const o=recOn[n];delete recOn[n];if(o&&o.src)try{o.src.stop()}catch(e){}}

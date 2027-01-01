@@ -123,7 +123,7 @@ for(let step=0;step<3;step++)me.sim.forEach((q,n)=>{const {o,p,v,w,half}=q;v.y-=
 const spin=w.length();if(spin>.01)o.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().divideScalar(spin),spin*dt));
 const e=new THREE.Matrix4().makeRotationFromQuaternion(o.quaternion).elements,low=-.97+Math.abs(e[1])*half.x+Math.abs(e[5])*half.y+Math.abs(e[9])*half.z;
 if(p.y<=low){p.y=low;const speed=-v.y;if(speed>.5){v.y=speed*(n?.45:.3);v.x*=.72;v.z*=.72;w.multiplyScalar(.6);w.x+=(Math.random()-.5)*speed*3;w.z+=(Math.random()-.5)*speed*3;
-if(!n&&!q.hits)say("drop","thud");else if(!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
+if(!n&&!q.hits){if(!me.sFall){me.sFall=1;if(!rush&&!recSound("fall"))play("thud")}}else if(!me.key&&!rush&&ac&&s.pack!="off")tone((n?3200:900)+Math.random()*900,0,.07,Math.min(speed,3)*.018);q.hits++}
 else{v.y=0;v.multiplyScalar(.9);w.multiplyScalar(.85);const axis=[[e[0],e[1],e[2]],[e[4],e[5],e[6]],[e[8],e[9],e[10]]].reduce((a,c)=>Math.abs(c[1])>Math.abs(a[1])?c:a),up=new THREE.Vector3(...axis);
 const turn=new THREE.Quaternion().setFromUnitVectors(up,new THREE.Vector3(0,Math.sign(up.y),0));o.quaternion.premultiply(new THREE.Quaternion().slerp(turn,.08))}}
 if(Math.abs(p.x)>2.3){p.x=Math.sign(p.x)*2.3;v.x*=-.4}if(p.z>2.5){p.z=2.5;v.z*=-.4}if(p.z<1.19){p.z=1.19;v.z=Math.abs(v.z)*.4}
